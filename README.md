@@ -5,6 +5,15 @@
 ## Description
 
 ## Instructions
+### Dependency Setup & Installation
+
+To set up the required local dependencies before running the build pipeline, create a directory named `mazegenerator` in the root of your project repository:
+
+```bash
+mkdir -p mazegenerator
+```
+
+Place your compiled wheel file (e.g., `mazegen-0.1.0-py3-none-any.whl`) directly inside the `mazegenerator/` directory. Once the `.whl` package is in place, execute `make` (or `make install`) from your terminal. The `Makefile` will automatically set up the virtual environment, install all third-party packages listed in `requirements.txt`, and perform a local wheel installation of `mazegen` into your environment.
 
 ## General Software Architecture
 
