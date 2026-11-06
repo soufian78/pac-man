@@ -10,26 +10,6 @@ class Parser:
     """
     def __init__(self, file_path):
         self.file_path = file_path
-        self.default_config = {
-            "highscore_filename": "highscores.json",
-            "levels": [
-                {
-                    "width": 28,
-                    "height": 31
-                },
-                {
-                    "width": 28,
-                    "height": 31
-                }
-            ],
-            "lives": 3,
-            "pacgum": 42,
-            "points_per_pacgum": 10,
-            "points_per_super_pacgum": 50,
-            "points_per_ghost": 200,
-            "seed": 42,
-            "level_max_time": 90
-        }
 
     def _check_file_exists(self) -> bool:
         """
@@ -61,11 +41,11 @@ class Parser:
             dict: The parsed configuration as a dictionary, if parsing is
                 successful. If the file does not exist or an error occurs
                 during parsing,
-                a dictionary containing the default configuration is returned.
+                an empty dictionary is returned.
         """
         if not self._check_file_exists():
             print("Using default configuration.")
-            return self.default_config
+            return dict()
 
         lines = self.file_path.read_text(encoding="utf-8").splitlines()
         cleaned_lines = [
@@ -79,6 +59,6 @@ class Parser:
         except json.JSONDecodeError as e:
             print(f"Error parsing JSON: {e}")
             print("Using default configuration.")
-            return self.default_config
+            return dict()
 
         return user_config
