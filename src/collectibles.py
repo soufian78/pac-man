@@ -2,12 +2,13 @@ class Collectible:
     """Represent a collectible item in the maze."""
 
     def __init__(
-        self, x: int, y: int, points: int = 10
+        self, x: int, y: int, points: int = 10, super_bool: bool = False
     ) -> None:
         self.x = x
         self.y = y
         self.points = points
         self.collected = False
+        self.super = super_bool
 
     def is_at(self, x: int, y: int) -> bool:
         """Check whether the collectible is at a position."""
