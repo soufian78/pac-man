@@ -2,7 +2,11 @@ class Collectible:
     """Represent a collectible item in the maze."""
 
     def __init__(
+<<<<<<< HEAD
         self, x: int, y: int, points: int = 10, super_bool: bool = False
+=======
+        self, x: int, y: int, points: int = 10, super_bool: bool=False
+>>>>>>> origin/main
     ) -> None:
         self.x = x
         self.y = y
