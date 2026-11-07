@@ -72,7 +72,7 @@ class Config(BaseModel):
     highscore_filename: str = Field(default="highscores.json", min_length=1,
                                     max_length=MAX_FILENAME_LENGTH)
     levels: list[Level] = Field(default_factory=default_levels,
-                                min_length=1, max_length=MAX_LEVELS)
+                                min_length=10, max_length=MAX_LEVELS)
     lives: int = Field(default=3, ge=1, le=MAX_LIVES)
     pacgum: int = Field(default=42, ge=0, le=MAX_PACGUM)
     points_per_pacgum: int = Field(default=10, ge=0, le=MAX_POINTS)
@@ -125,7 +125,7 @@ class Config(BaseModel):
     def validate_levels(cls, v: Any) -> Any:
         """Falls back to default levels if the list is missing, empty, too
         long or not a list. Non-object entries become default levels."""
-        if not isinstance(v, list) or not v or len(v) > MAX_LEVELS:
+        if not isinstance(v, list) or len(v) < 10 or len(v) > MAX_LEVELS:
             _warn("levels", v, f"{DEFAULT_LEVEL_COUNT} default levels")
             return default_levels()
         cleaned = []
