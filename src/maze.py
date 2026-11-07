@@ -1,15 +1,69 @@
+import mazegenerator
+
+
 class Maze:
     """Represent a game maze."""
 
-    def __init__(self, grid: list[list[str]]) -> None:
-        self.grid = grid
+    def __init__(self, seed: int, width: int, height: int) -> None:
+        self.seed: int = seed
+        self.width: int = width
+        self.height: int = height
+        self.grid: list[list[int]] = self._generate_grid()
 
-    def is_wall(self, x: int, y: int) -> bool:
+    def _generate_grid(self) -> list[list[int]]:
+        """
+        returns a 2D list representing the maze grid, where each element is an
+        integer representing a cell in the maze.
+        where each digit encodes which walls are closed:
+        0 (LSB) North
+        1 East
+        2 South
+        3 West
+        The maze is generated using the mazegenerator library, with the
+        specified width, height, and seed.
+        """
+        try:
+            maze = mazegenerator.MazeGenerator(
+                (self.width, self.height), seed=self.seed)
+            maze.generate()
+            return maze.maze
+        except Exception as e:
+            print(f"Error generating maze: {e}")
+            return [[0 for _ in range(self.width)] for _ in range(self.height)]
+
+    def get_path(self,
+                 start: tuple[int, int],
+                 end: tuple[int, int]) -> str:
+        """
+        returns the shortest path from the start position to the end position
+        in a string format, where each character is S, E, N, or W representing
+        the direction of movement.
+        """
+        try:
+            maze = mazegenerator.MazeGenerator(
+                (self.width, self.height), seed=self.seed,
+                entry_cell=start, exit_cell=end)
+            maze.generate()
+            return maze.shortest_path
+        except Exception as e:
+            print(f"Error generating shortest path: {e}")
+            return ""
+
+    def is_wall(self, x: int, y: int, dx: int, dy: int) -> bool:
         """Check whether a position contains a wall."""
-        if y < 0 or y >= len(self.grid):
-            return True
+        if not (0 <= x + dx < self.width and 0 <= y + dy < self.height):
+            return True  # Out of bounds is considered a wall.
 
-        if x < 0 or x >= len(self.grid[y]):
-            return True
+        cell = self.grid[y][x]
 
-        return self.grid[y][x] == "#"
+        if dx == 0 and dy == -1:  # North
+            return bool(cell & 1)
+        elif dx == 1 and dy == 0:  # East
+            return bool(cell & 2)
+        elif dx == 0 and dy == 1:  # South
+            return bool(cell & 4)
+        elif dx == -1 and dy == 0:  # West
+            return bool(cell & 8)
+
+        return False
+
