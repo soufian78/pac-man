@@ -75,7 +75,7 @@ class Ghost:
                 if next_pos in visited:
                     continue
 
-                if maze.is_wall(*next_pos):
+                if maze.is_wall(x, y, dx, dy):
                     continue
 
                 visited.add(next_pos)
