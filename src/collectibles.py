@@ -3,6 +3,7 @@ class Collectible:
 
     def __init__(
         self, x: int, y: int, points: int = 10, super_bool: bool = False
+
     ) -> None:
         self.x = x
         self.y = y
