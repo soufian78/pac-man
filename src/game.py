@@ -89,21 +89,27 @@ class Game:
         elif all(item.collected for item in self.collectibles):
             self.state = "won"
 
+    
+    
     def respawn(self) -> None:
-            """Return the player and ghosts to their starting positions."""
+        """Return the player and ghosts to their starting positions."""
 
-            # Restore Pac-Man's starting position.
-            self.player.x, self.player.y = self.player_start
+        # Restore Pac-Man's starting position.
+        self.player.x, self.player.y = self.player_start
 
-            # Restore every ghost's starting position.
-            for ghost in self.ghosts:
-                ghost.x, ghost.y = self.ghost_start_positions[ghost]
+        # Restore every ghost's starting position.
+        for ghost in self.ghosts:
+            ghost.x, ghost.y = self.ghost_start_positions[ghost]
+            ghost.edible = False
 
-            # Reset ghost movement timers.
-            current_time = pygame.time.get_ticks()
+        # Deactivate power mode.
+        self.power_mode = False
 
-            for ghost in self.ghosts:
-                self.ghost_last_move[ghost] = current_time
+        # Reset ghost movement timers.
+        current_time = pygame.time.get_ticks()
+
+        for ghost in self.ghosts:
+            self.ghost_last_move[ghost] = current_time
 
 
     
@@ -177,8 +183,11 @@ class Game:
         # Check collisions after ghosts move.
         self.check_ghost_collision()
 
+        # Stop if the player has lost all lives.
         if self.player.lives <= 0:
             self.state = "game_over"
+            return
+
 
 
     def run(self) -> None:
@@ -188,8 +197,13 @@ class Game:
 
         try:
             while running:
-                self.update_ghosts()
+                # Update power mode before moving ghosts.
                 self.update_power_mode()
+
+                # Update ghost positions.
+                self.update_ghosts()
+
+                # Handle user input and window events.
                 for event in pygame.event.get():
 
                     if event.type == pygame.QUIT:
@@ -211,10 +225,11 @@ class Game:
 
                         elif event.key == pygame.K_RIGHT:
                             self.move_player(1, 0)
+
+                # Limit the game to 60 frames per second.
                 self.clock.tick(60)
 
         finally:
             pygame.quit()
-
     
     
