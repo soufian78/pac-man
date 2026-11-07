@@ -36,18 +36,16 @@ class Ghost:
         valid_moves = []
 
         for dx, dy in directions:
-            new_x = self.x + dx
-            new_y = self.y + dy
 
-            if not maze.is_wall(new_x, new_y):
+            if not maze.is_wall(self.x, self.y, dx, dy):
                 valid_moves.append((dx, dy))
 
         return valid_moves
-    
-    
 
-    
-    
+
+
+
+
     def find_path(self, target, maze):
         """Find the shortest path toward a target using BFS."""
 
@@ -77,7 +75,7 @@ class Ghost:
                 if next_pos in visited:
                     continue
 
-                if maze.is_wall(*next_pos):
+                if maze.is_wall(x, y, dx, dy):
                     continue
 
                 visited.add(next_pos)
@@ -105,8 +103,8 @@ class Ghost:
         return path
 
 
-    
-    
+
+
     def chase(self, player, maze, ghosts=None) -> None:
         """Move one step toward the ghost's personality target."""
 
@@ -160,8 +158,8 @@ class Ghost:
         if best_move is not None:
             self.move(*best_move)
 
-    
-    
+
+
     def get_target(self, player, ghosts, maze):
         """Calculate the target position for each ghost."""
 

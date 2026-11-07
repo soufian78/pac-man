@@ -20,7 +20,7 @@ class Game:
             ["#", "#", "#", "#", "#"],
         ])
 
-        
+
         self.player = Player(1, 1)
         self.player_start = (self.player.x, self.player.y)
         self.ghosts = [
@@ -52,18 +52,15 @@ class Game:
         self.state = "playing"
         self.clock = pygame.time.Clock()
 
-    
+
     def move_player(self, dx: int, dy: int) -> None:
         """Move player and handle collectibles and collisions."""
 
         if self.state != "playing":
             return
 
-        new_x = self.player.x + dx
-        new_y = self.player.y + dy
-
         # Prevent movement through walls.
-        if self.maze.is_wall(new_x, new_y):
+        if self.maze.is_wall(self.player.x, self.player.y, dx, dy):
             return
 
         # Move Pac-Man.
@@ -89,8 +86,8 @@ class Game:
         elif all(item.collected for item in self.collectibles):
             self.state = "won"
 
-    
-    
+
+
     def respawn(self) -> None:
         """Return the player and ghosts to their starting positions."""
 
@@ -112,7 +109,7 @@ class Game:
             self.ghost_last_move[ghost] = current_time
 
 
-    
+
     def check_ghost_collision(self) -> None:
         """Handle collision between Pac-Man and a ghost."""
 
@@ -132,7 +129,7 @@ class Game:
 
                 break
 
-    
+
     def activate_power_mode(self) -> None:
         """Make all ghosts edible for a limited time."""
 
@@ -142,7 +139,7 @@ class Game:
         for ghost in self.ghosts:
             ghost.edible = True
 
-    
+
     def update_power_mode(self) -> None:
         """Deactivate power mode when its duration expires."""
 
@@ -157,7 +154,7 @@ class Game:
             for ghost in self.ghosts:
                 ghost.edible = False
 
-    
+
     def update_ghosts(self) -> None:
         """Move ghosts when their individual timers expire."""
 
@@ -231,5 +228,4 @@ class Game:
 
         finally:
             pygame.quit()
-    
-    
+
