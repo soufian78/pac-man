@@ -3,7 +3,7 @@ from pathlib import Path
 from .configClass import Config
 
 
-class Parser:
+class ConfigLoader:
     """
     Read a JSON configuration file and build a Config from it.
 
@@ -100,7 +100,7 @@ class Parser:
 
 
 def main() -> None:
-    parser = Parser("config.json")
+    parser = ConfigLoader("config.json")
     config = parser.get_config()
     print(config.model_dump_json(indent=4))
 
