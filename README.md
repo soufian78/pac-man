@@ -5,15 +5,6 @@
 ## Description
 
 ## Instructions
-### Dependency Setup & Installation
-
-To set up the required local dependencies before running the build pipeline, create a directory named `mazegenerator` in the root of your project repository:
-
-```bash
-mkdir -p mazegenerator
-```
-
-Place your compiled wheel file (e.g., `mazegen-0.1.0-py3-none-any.whl`) directly inside the `mazegenerator/` directory. Once the `.whl` package is in place, execute `make` (or `make install`) from your terminal. The `Makefile` will automatically set up the virtual environment, install all third-party packages listed in `requirements.txt`, and perform a local wheel installation of `mazegen` into your environment.
 
 ## General Software Architecture
 
@@ -34,7 +25,7 @@ The game reads its parameters from an external JSON configuration file (config.j
 | Key | Type | Default | Constraint | Description |
 |---|---|---|---|---|
 | `highscore_filename` | string | `"highscores.json"` | Non-empty after stripping whitespace, at most 255 characters, no `/`, `\` or null character, not `.` or `..` | File where high scores are stored |
-| `levels` | list of level objects | 10 levels of 28x31 | 10 to 100 entries; an entry that is not an object is replaced by a default level | Definition of each level, in play order |
+| `levels` | list of level objects | 10 levels of 28x31 | 1 to 100 entries; an entry that is not an object is replaced by a default level | Definition of each level, in play order |
 | `lives` | integer | `3` | `1` to `99` | Number of lives at the start of the game |
 | `pacgum` | integer | `42` | `0` to `10000` | Number of pac-gums in the maze |
 | `points_per_pacgum` | integer | `10` | `0` to `1000000` | Points for eating a pac-gum |
