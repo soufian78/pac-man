@@ -20,10 +20,8 @@ WEST = 8    # bit 3
 ALL_WALLS = 15
 
 # Layout
-CELL_SIZE = 100          # preferred cell size in pixels
-MIN_CELL_SIZE = 10
-MAX_WINDOW_PX = 1000     # big mazes are scaled down to fit this
-MIN_WINDOW_WIDTH = 420  # keeps the HUD readable on narrow mazes
+CELL_SIZE = 35         # preferred cell size in pixels
+WINDOW_PX = 1000     # fixed window size (width and height)
 HUD_HEIGHT = 32
 HUD_FONT_SIZE = 35
 LOW_TIME = 10           # seconds left before the timer turns red
@@ -51,12 +49,18 @@ GHOST_PALETTE = list(GHOST_COLORS.values())
 
 class Renderer:
     """
-    Render the game maze, collectibles, player (pacman), ghosts and HUD (
+    Render the game's mazes, collectibles, player (pacman), ghosts and HUD (
     remaining time, remaining lives, current level, score) using Pygame.
 
-    The renderer only reads the game state, it never modifies it. Call
-    render() once per frame. Positions are grid coordinates: x is the
-    column and y the row, so the cell is grid[y][x].
+    The renderer only reads the game state, it never modifies it. Positions are
+    grid coordinates: x is the column and y the row, so the cell is grid[y][x].
+
+    methods:
+        set_grid(grid): use a new maze: redraw the static walls.
+        load_level(grid, player, collectibles, ghosts, remain_time):
+            switch to the next level.
+        render(remain_time): draw one full frame. Pass remain_time to update
+            the timer. It is called once per frame.
     """
 
     def __init__(self,
@@ -72,38 +76,40 @@ class Renderer:
         self.ghosts = ghosts
         self.remain_time = remain_time
         self.base_cell_size = cell_size
+        self.window_width = WINDOW_PX
+        self.window_height = WINDOW_PX
         self.cell_size = cell_size
-        self.rows = 0
-        self.cols = 0
-        self.window_width = 0
-        self.offset_x = 0
+        self.rows: int = 0
+        self.cols: int = 0
+        self.offset_x: int = 0
+        self.offset_y: int = 0
         self.screen: pygame.Surface
         self.maze_surface: pygame.Surface
-        pygame.init()
+        pygame.init()  # temporary should be initialized once in game/main
         self.font = pygame.font.SysFont(None, HUD_FONT_SIZE)
         self.set_grid(grid)
+        self.screen = pygame.display.set_mode(
+            (self.window_width, self.window_height))
+        pygame.display.set_caption("Pac-Man")
 
     # ------------------------------------------------------------ setup
 
     def set_grid(self, grid: list[list[int]]) -> None:
-        """Use a new maze: resize the window and redraw the static walls."""
+        """
+        Use a new maze: redraw the static walls.
+        """
         if not grid or not grid[0]:
             raise ValueError("grid must not be empty")
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0])
-
-        fit = MAX_WINDOW_PX // max(self.rows, self.cols)
-        self.cell_size = max(MIN_CELL_SIZE, min(self.base_cell_size, fit))
-
-        maze_w = self.cols * self.cell_size
-        maze_h = self.rows * self.cell_size
-        self.window_width = max(maze_w, MIN_WINDOW_WIDTH)
+        maze_w = self.cols * self.cell_size + max(1, self.cell_size // 10)
+        maze_h = self.rows * self.cell_size + max(1, self.cell_size // 10)
         self.offset_x = (self.window_width - maze_w) // 2
+        self.offset_y = (self.window_height - maze_h - HUD_HEIGHT) // 2
 
-        self.screen = pygame.display.set_mode(
-            (self.window_width, maze_h + HUD_HEIGHT))
-        pygame.display.set_caption("Pac-Man")
+        if maze_w > WINDOW_PX or maze_h > WINDOW_PX:
+            raise ValueError("maze too large for the window")
         self.maze_surface = self._build_maze_surface(maze_w, maze_h)
 
     def load_level(self,
@@ -128,7 +134,8 @@ class Renderer:
     def _center(self, x: int, y: int) -> tuple[int, int]:
         """Pixel coordinates of the center of cell (x, y)."""
         cs = self.cell_size
-        return (self.offset_x + x * cs + cs // 2, y * cs + cs // 2)
+        return (self.offset_x + x * cs + cs // 2,
+                self.offset_y + y * cs + cs // 2)
 
     # ------------------------------------------------------------ maze
 
@@ -233,9 +240,9 @@ class Renderer:
     # ------------------------------------------------------------ HUD
 
     def _draw_hud(self) -> None:
-        top = self.rows * self.cell_size
         pygame.draw.rect(self.screen, HUD_BG,
-                         (0, top, self.window_width, HUD_HEIGHT))
+                         (0, self.window_height - HUD_HEIGHT,
+                          self.window_width, HUD_HEIGHT))
 
         items = [
             (f"Score: {self.player.score}", TEXT_COLOR),
@@ -248,17 +255,20 @@ class Renderer:
         for i, (text, color) in enumerate(items):
             label = self.font.render(text, True, color)
             rect = label.get_rect(
-                center=(slot * i + slot // 2, top + HUD_HEIGHT // 2))
+                center=(slot * i + slot // 2,
+                        self.window_height - HUD_HEIGHT // 2))
             self.screen.blit(label, rect)
 
     # ------------------------------------------------------------ frame
 
     def render(self, remain_time: int | None = None) -> None:
-        """Draw one full frame. Pass remain_time to update the timer."""
+        """
+        Draw one full frame. Pass remain_time to update the timer.
+        """
         if remain_time is not None:
             self.remain_time = remain_time
         self.screen.fill(BACKGROUND)
-        self.screen.blit(self.maze_surface, (self.offset_x, 0))
+        self.screen.blit(self.maze_surface, (self.offset_x, self.offset_y))
         self._draw_collectibles()
         self._draw_ghosts()
         self._draw_player()
@@ -274,12 +284,12 @@ def main() -> None:
     from .player import Player
 
     maze = Maze(seed=42, width=15, height=15)
-    player = Player(x=1, y=1)
+    player = Player(x=1, y=1, grid=maze.grid)
     player.direction = (0, 1)  # moving down
     collectibles = [
         Collectible(x=3, y=3),
         Collectible(x=5, y=5),
-        Collectible(x=8, y=8, super_bool=True), # should not be in closed cell
+        Collectible(x=8, y=8, super_bool=True),  # should not be in closed cell
     ]
     ghosts = [
         Ghost(x=10, y=10),

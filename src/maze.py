@@ -22,10 +22,14 @@ class Maze:
         The maze is generated using the mazegenerator library, with the
         specified width, height, and seed.
         """
-        maze = mazegenerator.MazeGenerator(
-            (self.width, self.height), seed=self.seed)
-        maze.generate()
-        return maze.maze
+        try:
+            maze = mazegenerator.MazeGenerator(
+                (self.width, self.height), seed=self.seed)
+            maze.generate()
+            return maze.maze
+        except Exception as e:
+            print(f"Error generating maze: {e}")
+            return [[0 for _ in range(self.width)] for _ in range(self.height)]
 
     def get_path(self,
                  start: tuple[int, int],
@@ -35,11 +39,15 @@ class Maze:
         in a string format, where each character is S, E, N, or W representing
         the direction of movement.
         """
-        maze = mazegenerator.MazeGenerator(
-            (self.width, self.height), seed=self.seed,
-            entry_cell=start, exit_cell=end)
-        maze.generate()
-        return maze.shortest_path
+        try:
+            maze = mazegenerator.MazeGenerator(
+                (self.width, self.height), seed=self.seed,
+                entry_cell=start, exit_cell=end)
+            maze.generate()
+            return maze.shortest_path
+        except Exception as e:
+            print(f"Error generating shortest path: {e}")
+            return ""
 
     def is_wall(self, x: int, y: int) -> bool:
         """Check whether a position contains a wall."""

@@ -27,7 +27,7 @@ class Game:
             Collectible(1, 2),
         ]
 
-    
+
 def move_player(self, dx: int, dy: int) -> None:
     """Move the player, collect items, and check game state."""
     if self.state != "playing":

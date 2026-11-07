@@ -3,7 +3,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MIN_WIDTH_HEIGHT = 1
-MAX_WIDTH_HEIGHT = 100
+MAX_WIDTH_HEIGHT = 27
 MIN_LEVEL_TIME = 3
 MAX_LEVEL_TIME = 3600
 MAX_LIVES = 99
