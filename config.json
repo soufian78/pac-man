@@ -1,3 +1,17 @@
+<<<<<<< HEAD
+{
+    "highscore_filename": "highscores.json",
+    "levels": [ 1, 3,{"height": 14}, 1, 1, 1, 1, 1, 1, 1
+    ],
+    "lives": 5,
+    "pacgum": 42,
+    "points_per_pacgum": "hggf",
+    "points_per_super_pacgum": 50,
+    "points_per_ghost": 200,
+    "seed": [],
+    "level_max_time": -40
+}
+=======
 {
     "highscore_filename": "highscores.json",
     "levels": [
@@ -50,3 +64,4 @@
     "seed": 42,
     "level_max_time": 90
 }
+>>>>>>> origin/main

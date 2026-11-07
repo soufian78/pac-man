@@ -1,3 +1,14 @@
+<<<<<<< HEAD
+annotated-types==0.8.0
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+pydantic==2.14.3
+pydantic_core==2.50.4
+pygame==2.6.1
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+=======
 annotated-types==0.8.0
 iniconfig==2.3.1
 packaging==26.3
@@ -6,3 +17,4 @@ pydantic==2.14.3
 pydantic_core==2.50.4
 typing-inspection==0.4.5
 typing_extensions==4.16.0
+>>>>>>> origin/main
