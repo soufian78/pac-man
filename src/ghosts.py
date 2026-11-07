@@ -1,3 +1,4 @@
+from collections import deque
 class Ghost:
     """Represent a ghost."""
 
@@ -5,9 +6,217 @@ class Ghost:
         self.x = x
         self.y = y
         self.edible = False
-        self.name = name          # "blinky", "pinky", "inky", "clyde"
+        self.name = name
+
+        # Each ghost has its own movement delay (milliseconds).
+        speeds = {
+            "blinky": 200,
+            "pinky": 250,
+            "inky": 300,
+            "clyde": 350,
+        }
+
+        self.move_delay = speeds.get(name, 300)
 
     def move(self, dx: int, dy: int) -> None:
         """Update the ghost's position."""
         self.x += dx
         self.y += dy
+
+    def get_valid_moves(self, maze) -> list[tuple[int, int]]:
+        """Return possible movements that do not cross walls."""
+
+        directions = [
+            (0, -1),  # Up
+            (0, 1),   # Down
+            (-1, 0),  # Left
+            (1, 0),   # Right
+        ]
+
+        valid_moves = []
+
+        for dx, dy in directions:
+            new_x = self.x + dx
+            new_y = self.y + dy
+
+            if not maze.is_wall(new_x, new_y):
+                valid_moves.append((dx, dy))
+
+        return valid_moves
+    
+    
+
+    
+    
+    def find_path(self, target, maze):
+        """Find the shortest path toward a target using BFS."""
+
+        start = (self.x, self.y)
+        target_x, target_y = target
+
+        queue = deque([start])
+        visited = {start}
+        parents = {start: None}
+
+        directions = [
+            (0, -1),
+            (0, 1),
+            (-1, 0),
+            (1, 0),
+        ]
+
+        # Explore every reachable cell.
+        while queue:
+            current = queue.popleft()
+
+            x, y = current
+
+            for dx, dy in directions:
+                next_pos = (x + dx, y + dy)
+
+                if next_pos in visited:
+                    continue
+
+                if maze.is_wall(*next_pos):
+                    continue
+
+                visited.add(next_pos)
+                parents[next_pos] = current
+                queue.append(next_pos)
+
+        # Choose the reachable cell closest to the desired target.
+        destination = min(
+            visited,
+            key=lambda pos: (
+                abs(pos[0] - target_x) + abs(pos[1] - target_y)
+            )
+        )
+
+        # Reconstruct the path.
+        path = []
+        current = destination
+
+        while current != start:
+            path.append(current)
+            current = parents[current]
+
+        path.reverse()
+
+        return path
+
+
+    
+    
+    def chase(self, player, maze, ghosts=None) -> None:
+        """Move one step toward the ghost's personality target."""
+
+        if self.edible:
+            return
+
+        if ghosts is None:
+            ghosts = [self]
+
+        target = self.get_target(player, ghosts, maze)
+
+        path = self.find_path(target, maze)
+
+        if not path:
+            return
+
+        next_x, next_y = path[0]
+
+        dx = next_x - self.x
+        dy = next_y - self.y
+
+        self.move(dx, dy)
+
+    def escape(self, player, maze) -> None:
+        """Move away from Pac-Man while the ghost is edible."""
+
+        current_distance = (
+            abs(self.x - player.x) + abs(self.y - player.y)
+        )
+
+        valid_moves = self.get_valid_moves(maze)
+
+        if not valid_moves:
+            return
+
+        best_move = None
+        best_distance = current_distance
+
+        for dx, dy in valid_moves:
+            new_x = self.x + dx
+            new_y = self.y + dy
+
+            distance = (
+                abs(new_x - player.x) + abs(new_y - player.y)
+            )
+
+            if distance > best_distance:
+                best_distance = distance
+                best_move = (dx, dy)
+
+        if best_move is not None:
+            self.move(*best_move)
+
+    
+    
+    def get_target(self, player, ghosts, maze):
+        """Calculate the target position for each ghost."""
+
+        dx, dy = player.direction
+
+        # BLINKY (RED)
+        # Direct chaser: targets Pac-Man's current position.
+        if self.name == "blinky":
+            return (player.x, player.y)
+
+        # PINKY (PINK)
+        # Ambusher: targets four cells ahead of Pac-Man.
+        if self.name == "pinky":
+            target_x = player.x + (dx * 4)
+            target_y = player.y + (dy * 4)
+
+            return (target_x, target_y)
+
+        # INKY (CYAN)
+        # Uses a point two cells ahead of Pac-Man.
+        # Then doubles the vector from Blinky to that point.
+        if self.name == "inky":
+            blinky = next(
+                (ghost for ghost in ghosts
+                 if ghost.name == "blinky"),
+                None
+            )
+
+            if blinky is None:
+                return (player.x, player.y)
+
+            # Calculate the point two cells ahead.
+            point_x = player.x + (dx * 2)
+            point_y = player.y + (dy * 2)
+
+            # Double the vector from Blinky to that point.
+            target_x = point_x + (point_x - blinky.x)
+            target_y = point_y + (point_y - blinky.y)
+
+            return (target_x, target_y)
+
+        # CLYDE (ORANGE)
+        # Chases when far away.
+        # Retreats to the bottom-left corner when close.
+        if self.name == "clyde":
+            distance = (
+                abs(self.x - player.x)
+                + abs(self.y - player.y)
+            )
+
+            if distance > 4:
+                return (player.x, player.y)
+
+            return (1, len(maze.grid) - 2)
+
+        # Unknown ghosts behave like Blinky.
+        return (player.x, player.y)
+
