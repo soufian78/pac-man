@@ -49,7 +49,21 @@ class Maze:
             print(f"Error generating shortest path: {e}")
             return ""
 
-    def is_wall(self, x: int, y: int) -> bool:
+    def is_wall(self, x: int, y: int, dx: int, dy: int) -> bool:
         """Check whether a position contains a wall."""
-        pass
+        if not (0 <= x + dx < self.width and 0 <= y + dy < self.height):
+            return True  # Out of bounds is considered a wall.
+
+        cell = self.grid[y][x]
+
+        if dx == 0 and dy == -1:  # North
+            return bool(cell & 1)
+        elif dx == 1 and dy == 0:  # East
+            return bool(cell & 2)
+        elif dx == 0 and dy == 1:  # South
+            return bool(cell & 4)
+        elif dx == -1 and dy == 0:  # West
+            return bool(cell & 8)
+
+        return False
 
