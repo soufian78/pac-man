@@ -62,10 +62,11 @@ class HighScores(BaseModel):
             entries.update(ordered)
         return self
 
-
     @staticmethod
     def is_valid_name(name: Any) -> bool:
-        """Non-blank string, max 10 characters, alphanumeric and spaces only."""
+        """
+        Non-blank string, max 10 characters, alphanumeric and spaces only.
+        """
         return (isinstance(name, str)
                 and bool(name.strip())
                 and len(name) <= MAX_NAME_LEN
@@ -184,6 +185,7 @@ def main() -> None:
     success, message = parser.add_score(name, score)
     print(message)
     print("Updated scores:", parser.scores.model_extra)
+
 
 if __name__ == "__main__":
     main()
