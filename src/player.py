@@ -7,6 +7,7 @@ class Player:
         self.y = y
         self.lives = lives
         self.score = 0
+        self.level = 1
 
         # Current movement direction: (dx, dy).
         # Initially, Pac-Man has no movement direction.
