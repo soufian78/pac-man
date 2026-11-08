@@ -1,6 +1,8 @@
 
 import pygame
 
+from .renderer import Renderer, WINDOW_PX
+
 from .collectibles import Collectible
 from .ghosts import Ghost
 from .maze import Maze
@@ -13,12 +15,8 @@ class Game:
     def __init__(self) -> None:
         """Initialize the game objects."""
 
-        self.maze = Maze([
-            ["#", "#", "#", "#", "#"],
-            ["#", ".", ".", ".", "#"],
-            ["#", ".", ".", ".", "#"],
-            ["#", "#", "#", "#", "#"],
-        ])
+        self.maze = Maze(seed=42, width=15, height=15)
+
 
 
         self.player = Player(1, 1)
@@ -50,8 +48,23 @@ class Game:
         self.power_mode_start = 0
 
         self.state = "playing"
-        self.clock = pygame.time.Clock()
 
+        # Initialize Pygame and create the game window.
+        pygame.init()
+        self.screen = pygame.display.set_mode((WINDOW_PX, WINDOW_PX))
+
+        # Connect the renderer to the game objects.
+        self.renderer = Renderer(
+            self.screen,
+            self.maze.grid,
+            self.player,
+            self.collectibles,
+            self.ghosts,
+            remain_time=90,
+        )
+
+        self.clock = pygame.time.Clock()
+         
 
     def move_player(self, dx: int, dy: int) -> None:
         """Move player and handle collectibles and collisions."""
@@ -64,7 +77,7 @@ class Game:
         # face with its mouth the direction of the key press, even if he can't
         # move there.
         if self.maze.is_wall(self.player.x, self.player.y, dx, dy):
-            self.direction = (dx, dy)
+            self.player.direction = (dx, dy)
             return
 
         # Move Pac-Man.
@@ -227,9 +240,12 @@ class Game:
                         elif event.key == pygame.K_RIGHT:
                             self.move_player(1, 0)
 
-                # Limit the game to 60 frames per second.
-                self.clock.tick(60)
+                # Draw the current game state.
+                self.renderer.render()
 
         finally:
             pygame.quit()
 
+if __name__ == "__main__":
+    game = Game()
+    game.run()
