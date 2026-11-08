@@ -64,6 +64,7 @@ class Renderer:
     """
 
     def __init__(self,
+                 screen: pygame.Surface,
                  grid: list[list[int]],
                  player: Player,
                  collectibles: list[Collectible],
@@ -83,13 +84,9 @@ class Renderer:
         self.cols: int = 0
         self.offset_x: int = 0
         self.offset_y: int = 0
-        self.screen: pygame.Surface
-        self.maze_surface: pygame.Surface
-        pygame.init()  # temporary should be initialized once in game/main
+        self.screen = screen
         self.font = pygame.font.SysFont(None, HUD_FONT_SIZE)
         self.set_grid(grid)
-        self.screen = pygame.display.set_mode(
-            (self.window_width, self.window_height))
         pygame.display.set_caption("Pac-Man")
 
     # ------------------------------------------------------------ setup
@@ -196,7 +193,7 @@ class Renderer:
         end = heading - half_mouth + 2 * math.pi  # end > start for big arc
 
         steps = 24
-        points = [(cx, cy)]
+        points: list[tuple[float, float]] = [(cx, cy)]
         for i in range(steps + 1):
             angle = start + (end - start) * i / steps
             points.append((cx + radius * math.cos(angle),
@@ -284,7 +281,7 @@ def main() -> None:
     from .player import Player
 
     maze = Maze(seed=42, width=15, height=15)
-    player = Player(x=1, y=1, grid=maze.grid)
+    player = Player(x=1, y=1)
     player.direction = (0, 1)  # moving down
     collectibles = [
         Collectible(x=3, y=3),
@@ -295,7 +292,11 @@ def main() -> None:
         Ghost(x=10, y=10),
         Ghost(x=12, y=12),
     ]
+
+    pygame.init()
+    screen = pygame.display.set_mode((WINDOW_PX, WINDOW_PX))
     renderer = Renderer(
+        screen,
         grid=maze.grid,
         player=player,
         collectibles=collectibles,
