@@ -1,12 +1,10 @@
 """Simple static main menu: title, high scores and a start message."""
 
 from __future__ import annotations
-
-import json
-
 import pygame
-
-from .renderer import BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR
+from .renderer import (
+    BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
+from .highscore import ScoresParser
 
 TITLE = "PAC-MAN"
 MESSAGE = "PRESS SPACE TO START"
@@ -17,41 +15,6 @@ FPS = 30
 PANEL_BG = (12, 12, 36)
 EMPTY_COLOR = (80, 80, 100)
 MEDALS = [(255, 215, 0), (200, 200, 215), (205, 127, 50)]  # top 3
-
-
-def load_scores(filename: str) -> list[tuple[str, int]]:
-    """Read the high scores file and return the 10 best (name, score).
-
-    Expected content: [{"name": "AAA", "score": 100}, ...]
-    A missing file simply means no scores yet. Unreadable or invalid files
-    print a warning and give an empty list. Bad entries are skipped.
-    """
-    try:
-        with open(filename, encoding="utf-8") as file:
-            data = json.load(file)
-    except FileNotFoundError:
-        return []
-    except (OSError, ValueError) as error:  # I/O error, bad JSON or encoding
-        print(f"Warning: cannot read high scores '{filename}': {error}")
-        return []
-
-    if not isinstance(data, list):
-        print(f"Warning: '{filename}' must contain a list of scores.")
-        return []
-
-    scores: list[tuple[str, int]] = []
-    for item in data:
-        try:
-            scores.append((str(item["name"])[:MAX_NAME_LEN],
-                           int(item["score"])))
-        except (KeyError, TypeError, ValueError):
-            continue
-    scores.sort(key=lambda entry: entry[1], reverse=True)
-    return scores[:MAX_SCORES]
-
-
-def _font(size: int) -> pygame.font.Font:
-    return pygame.font.SysFont("arialblack,impact,arial", size, bold=True)
 
 
 class Menu:
@@ -68,15 +31,25 @@ class Menu:
                  highscore_filename: str = "highscores.json") -> None:
         if not pygame.font.get_init():
             pygame.font.init()
-        self.screen = screen
         self.filename = highscore_filename
-        self.width, self.height = screen.get_size()
-        self.page = pygame.Surface((self.width, self.height))
+        self.scores_parser = ScoresParser(self.filename)
+        self.scores: dict[str, int] = self.scores_parser.load_scores().dict()
+        self.window_width = WINDOW_PX
+        self.window_height = WINDOW_PX
+        self.screen: pygame.Surface
+        self.screen = pygame.display.set_mode(
+            (self.window_width, self.window_height))
+
+        self.page = pygame.Surface((self.window_width, self.window_height))
         self.refresh()
+
+    @staticmethod
+    def _font(size: int) -> pygame.font.Font:
+        return pygame.font.SysFont("arialblack,impact,arial", size, bold=True)
 
     def refresh(self) -> None:
         """Reload the scores from the file and redraw the page."""
-        self.scores = load_scores(self.filename)
+        self.scores = self.scores_parser.load_scores().dict()
         self._build_page()
 
     def handle_event(self, event: pygame.event.Event) -> str | None:
@@ -109,32 +82,32 @@ class Menu:
 
     def _build_page(self) -> None:
         """Draw the whole (static) page once."""
-        page, h = self.page, self.height
+        page, h = self.page, self.window_height
         page.fill(BACKGROUND)
 
-        title = _font(int(h * 0.14)).render(TITLE, True, PACMAN_COLOR)
-        page.blit(title, title.get_rect(center=(self.width // 2,
+        title = self._font(int(h * 0.14)).render(TITLE, True, PACMAN_COLOR)
+        page.blit(title, title.get_rect(center=(self.window_width // 2,
                                                 int(h * 0.13))))
 
-        panel = pygame.Rect(0, int(h * 0.27), int(self.width * 0.6),
+        panel = pygame.Rect(0, int(h * 0.27), int(self.window_width * 0.6),
                             int(h * 0.55))
-        panel.centerx = self.width // 2
-        pygame.draw.rect(page, PANEL_BG, panel, border_radius=14)
-        pygame.draw.rect(page, BLOCK_COLOR, panel, width=3, border_radius=14)
+        panel.centerx = self.window_width // 2
+        pygame.draw.rect(page, BACKGROUND, panel)
+        pygame.draw.rect(page, BLOCK_COLOR, panel, width=3)
 
-        heading = _font(int(h * 0.04)).render("HIGH SCORES", True,
-                                              TEXT_COLOR)
+        heading = self._font(int(h * 0.04)).render("HIGH SCORES", True,
+                                                   TEXT_COLOR)
         page.blit(heading, heading.get_rect(
             center=(panel.centerx, panel.top + int(panel.height * 0.08))))
 
         self._draw_rows(panel)
 
-        message = _font(int(h * 0.04)).render(MESSAGE, True, PACMAN_COLOR)
+        message = self._font(int(h * 0.04)).render(MESSAGE, True, PACMAN_COLOR)
         page.blit(message, message.get_rect(
-            center=(self.width // 2, int(h * 0.92))))
+            center=(self.window_width // 2, int(h * 0.92))))
 
     def _draw_rows(self, panel: pygame.Rect) -> None:
-        font = _font(int(self.height * 0.034))
+        font = self._font(int(self.window_height * 0.034))
         top = panel.top + int(panel.height * 0.17)
         row_h = (panel.height - int(panel.height * 0.21)) / MAX_SCORES
         bullet_x = panel.left + int(panel.width * 0.08)
@@ -155,7 +128,7 @@ class Menu:
             rank = font.render(f"{i + 1}.", True, color)
             self.page.blit(rank, rank.get_rect(midleft=(rank_x, cy)))
             if filled:
-                name, value = self.scores[i]
+                name, value = list(self.scores.items())[i]
                 label = font.render(name, True, color)
                 number = font.render(str(value), True, color)
                 self.page.blit(label, label.get_rect(midleft=(name_x, cy)))
@@ -166,10 +139,11 @@ class Menu:
 def main() -> None:
     """Run the menu standalone for testing."""
     pygame.init()
-    screen = pygame.display.set_mode((800, 600))
+    screen = pygame.display.set_mode((WINDOW_PX, WINDOW_PX))
     menu = Menu(screen)
     menu.run()
     pygame.quit()
+
 
 if __name__ == "__main__":
     main()

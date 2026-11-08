@@ -1,4 +1,5 @@
-import mazegenerator
+from mazegenerator.mazegenerator import MazeGenerator
+from typing import Any
 
 
 class Maze:
@@ -10,8 +11,9 @@ class Maze:
         self.height: int = height
         self.grid: list[list[int]] = self._generate_grid()
 
-    def _generate_grid(self) -> list[list[int]]:
+    def _generate_grid(self) -> Any:
         """
+         -> list[list[int]]
         returns a 2D list representing the maze grid, where each element is an
         integer representing a cell in the maze.
         where each digit encodes which walls are closed:
@@ -22,32 +24,29 @@ class Maze:
         The maze is generated using the mazegenerator library, with the
         specified width, height, and seed.
         """
-        try:
-            maze = mazegenerator.MazeGenerator(
-                (self.width, self.height), seed=self.seed)
-            maze.generate()
-            return maze.maze
-        except Exception as e:
-            print(f"Error generating maze: {e}")
-            return [[0 for _ in range(self.width)] for _ in range(self.height)]
+        maze = MazeGenerator(
+            (self.width, self.height), seed=self.seed)
+        maze.generate()
+        return maze.maze
 
     def get_path(self,
                  start: tuple[int, int],
-                 end: tuple[int, int]) -> str:
+                 end: tuple[int, int]) -> Any:
         """
+         -> bool | str
         returns the shortest path from the start position to the end position
         in a string format, where each character is S, E, N, or W representing
         the direction of movement.
         """
         try:
-            maze = mazegenerator.MazeGenerator(
+            maze = MazeGenerator(
                 (self.width, self.height), seed=self.seed,
                 entry_cell=start, exit_cell=end)
             maze.generate()
             return maze.shortest_path
         except Exception as e:
             print(f"Error generating shortest path: {e}")
-            return ""
+            return False
 
     def is_wall(self, x: int, y: int, dx: int, dy: int) -> bool:
         """Check whether a position contains a wall."""
@@ -66,4 +65,3 @@ class Maze:
             return bool(cell & 8)
 
         return False
-
