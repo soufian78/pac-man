@@ -1,3 +1,4 @@
+
 install:
 	@if [ ! -d ".venv" ]; then \
 		echo "Creating virtual environment (.venv)..."; \
