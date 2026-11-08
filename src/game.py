@@ -60,7 +60,11 @@ class Game:
             return
 
         # Prevent movement through walls.
+        # change the direction even if there's a wall, so that Pac-Man can
+        # face with its mouth the direction of the key press, even if he can't
+        # move there.
         if self.maze.is_wall(self.player.x, self.player.y, dx, dy):
+            self.direction = (dx, dy)
             return
 
         # Move Pac-Man.
