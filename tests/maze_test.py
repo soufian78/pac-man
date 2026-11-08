@@ -1,7 +1,7 @@
-from ..src.maze import Maze
-from ..src.configClass import Config
-from ..src.config_loader import ConfigLoader
-from ..src.renderer import Renderer
+from src.maze import Maze
+from src.configClass import Config
+from src.config_loader import ConfigLoader
+from src.renderer import Renderer
 
 def main() -> None:
     parser = ConfigLoader("config.json")
