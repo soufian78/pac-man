@@ -7,6 +7,10 @@ class Ghost:
         self.y = y
         self.edible = False
         self.name = name
+        
+        
+        self.start = (x, y)
+        self.last_move = 0
 
         # Each ghost has its own movement delay (milliseconds).
         speeds = {

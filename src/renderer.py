@@ -86,6 +86,8 @@ class Renderer:
         self.offset_y: int = 0
         self.screen = screen
         self.font = pygame.font.SysFont(None, HUD_FONT_SIZE)
+        self.big_font = pygame.font.SysFont(None, 90)
+
         self.set_grid(grid)
         pygame.display.set_caption("Pac-Man")
 
@@ -176,7 +178,7 @@ class Renderer:
         for item in self.collectibles:
             if item.collected:
                 continue
-            radius = max(3, cs // 3) if item.super else max(1, cs // 10)
+            radius = max(3, cs // 3) if item.is_power else max(1, cs // 10)
             pygame.draw.circle(self.screen, DOT_COLOR,
                                self._center(item.x, item.y), radius)
 
@@ -257,8 +259,27 @@ class Renderer:
             self.screen.blit(label, rect)
 
     # ------------------------------------------------------------ frame
+    def _draw_overlay(self, state: str) -> None:
+        """Dim the screen and show the end message when the round is over."""
+        if state == "playing":
+            return
+        veil = pygame.Surface((self.window_width, self.window_height),
+                            pygame.SRCALPHA)
+        veil.fill((0, 0, 0, 170))
+        self.screen.blit(veil, (0, 0))
 
-    def render(self, remain_time: int | None = None) -> None:
+        won = state == "won"
+        title = self.big_font.render(
+            "YOU WIN" if won else "GAME OVER", True,
+            PACMAN_COLOR if won else LOW_TIME_COLOR)
+        hint = self.font.render("Press R to restart", True, TEXT_COLOR)
+        cx, cy = self.window_width // 2, self.window_height // 2
+        self.screen.blit(title, title.get_rect(center=(cx, cy - 30)))
+        self.screen.blit(hint, hint.get_rect(center=(cx, cy + 40)))
+
+    def render(self, remain_time: int | None = None,
+           state: str = "playing") -> None:
+
         """
         Draw one full frame. Pass remain_time to update the timer.
         """
@@ -270,7 +291,9 @@ class Renderer:
         self._draw_ghosts()
         self._draw_player()
         self._draw_hud()
+        self._draw_overlay(state)
         pygame.display.flip()
+
 
 
 def main() -> None:

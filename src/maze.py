@@ -1,5 +1,6 @@
 from mazegenerator.mazegenerator import MazeGenerator
 from typing import Any
+from collections import deque
 
 
 class Maze:
@@ -11,6 +12,18 @@ class Maze:
         self.height: int = height
         self.grid: list[list[int]] = self._generate_grid()
 
+    def reachable_cells(self, start: tuple[int, int]) -> set[tuple[int, int]]:
+        """Return every cell reachable from start by walking through openings."""
+        seen = {start}
+        queue = deque([start])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)):
+                nxt = (x + dx, y + dy)
+                if nxt not in seen and not self.is_wall(x, y, dx, dy):
+                    seen.add(nxt)
+                    queue.append(nxt)
+        return seen
     def _generate_grid(self) -> Any:
         """
          -> list[list[int]]
