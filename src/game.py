@@ -1,4 +1,4 @@
-
+from src.config_loader import Config
 import pygame
 
 from .renderer import Renderer, WINDOW_PX
@@ -7,32 +7,67 @@ from .collectibles import Collectible
 from .ghosts import Ghost
 from .maze import Maze
 from .player import Player
+import random
 
+import pygame
+
+from .config_loader import Config
+from .highscore import ScoresParser, MAX_NAME_LEN
+from .renderer import Renderer, WINDOW_PX
+DIRECTIONS = {
+    pygame.K_UP: (0, -1), pygame.K_w: (0, -1),
+    pygame.K_DOWN: (0, 1), pygame.K_s: (0, 1),
+    pygame.K_LEFT: (-1, 0), pygame.K_a: (-1, 0),
+    pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
+}
 
 class Game:
     """Coordinate the main game objects and game loop."""
-
-    def __init__(self) -> None:
-        """Initialize the game objects."""
-
-        self.maze = Maze(seed=42, width=15, height=15)
-
-
-
+    ALL_GHOSTS = ["blinky", "pinky", "inky", "clyde"]
+    
+    def __init__(self, config: Config) -> None:
+        self.config = config
+        self.max_levels = len(config.levels)
+        self.time_limit = config.level_max_time * 1000
         self.player = Player(1, 1)
-        self.initial_lives = self.player.lives
+        self.player.lives = config.lives
+        self.initial_lives = config.lives
         self.player_start = (self.player.x, self.player.y)
-        self.ghosts = [
-            Ghost(3, 2, "pinky"),
-        ]
         
+        self.base_seed = 42
+        self._build_level()
+
+
+        self.power_mode = False
+        self.power_mode_duration = 8000  # 8 seconds
+        self.power_mode_start = 0
+
+        self.state = "playing"
+        self.started = False
+        self.highscores = ScoresParser(config.highscore_filename)
+        self.name_buffer = ""
+        self.name_message = ""
+
+# ... rest unchanged (screen, renderer, delays, clock)
+        
+
+
+        
+        # self.initial_lives = self.player.lives        
         cells = self.maze.reachable_cells(self.player_start)
         px, py = self.player_start
         far = sorted(cells, key=lambda c: abs(c[0] - px) + abs(c[1] - py),
              reverse=True)
-        ghost_names = ["pinky"]
+        ghost_names = ["blinky", "pinky"]
+        spawns: list[tuple[int, int]] = []
+        for cell in far:
+            if all(abs(cell[0] - s[0]) + abs(cell[1] - s[1]) >= 5 for s in spawns):
+                spawns.append(cell)
+            if len(spawns) == len(ghost_names):
+                break
+
         self.ghosts = [
-            Ghost(x, y, name) for (x, y), name in zip(far, ghost_names)
+            Ghost(x, y, name) for (x, y), name in zip(spawns, ghost_names)
         ]
         reserved = {self.player_start, *(g.start for g in self.ghosts)}
         open_cells = sorted(c for c in cells if c not in reserved)
@@ -46,18 +81,14 @@ class Game:
         }
 
 
-        self.collectibles = [
-            Collectible(x, y, 50, is_power=True) if (x, y) in power
-            else Collectible(x, y, 10)
-            for x, y in open_cells
-        ]
         self.power_mode = False
         self.power_mode_duration = 8000  # 8 seconds
         self.power_mode_start = 0
 
         self.state = "playing"
+        self.started = False
         
-        self.time_limit = 90_000
+        # self.time_limit = 90_000
         # Initialize Pygame and create the game window.
         pygame.init()
         self.screen = pygame.display.set_mode((WINDOW_PX, WINDOW_PX))
@@ -75,13 +106,15 @@ class Game:
         self.player_last_move = 0
         self.next_direction = (0, 0)
 
-        
+
         
         self.clock = pygame.time.Clock()
         self.start_time = pygame.time.get_ticks()
 
     @property
     def remaining_seconds(self) -> int:
+        if not self.started:
+            return self.time_limit // 1000
         elapsed = pygame.time.get_ticks() - self.start_time
         return max(0, (self.time_limit - elapsed) // 1000)
 
@@ -96,8 +129,9 @@ class Game:
         self.update_state()
 
     def update_player(self) -> None:
-        if self.state != "playing":
+        if self.state != "playing" or not self.started:
             return
+
 
         now = pygame.time.get_ticks()
         if now - self.player_last_move < self.player_move_delay:
@@ -122,15 +156,18 @@ class Game:
 
     def update_state(self) -> None:
         """Update the game state: game over, won, or still playing."""
-
+        
         if self.state != "playing":
             return
 
         if self.player.lives <= 0:
             self.state = "game_over"
         elif all(item.collected for item in self.collectibles):
-            self.state = "won"
-        elif self.remaining_seconds <= 0:
+            if self.player.level >= self.max_levels:
+                self.state = "won"
+            else:
+                self.next_level()
+        elif self.started and self.remaining_seconds <= 0:
             self.state = "game_over"
 
     def respawn(self) -> None:
@@ -148,7 +185,7 @@ class Game:
             if (self.player.x, self.player.y) != (ghost.x, ghost.y):
                 continue
             if ghost.edible:
-                self.player.score += 200
+                self.player.score += self.config.points_per_ghost
                 ghost.x, ghost.y = ghost.start
                 ghost.edible = False
             else:
@@ -176,17 +213,22 @@ class Game:
 
         current_time = pygame.time.get_ticks()
 
+        remaining = self.power_mode_duration - (current_time - self.power_mode_start)
+        for ghost in self.ghosts:
+            ghost.flashing = remaining <= 2000
+        
         if current_time - self.power_mode_start >= self.power_mode_duration:
             self.power_mode = False
 
             for ghost in self.ghosts:
                 ghost.edible = False
+        
 
 
     def update_ghosts(self) -> None:
         """Move ghosts when their individual timers expire."""
 
-        if self.state != "playing":
+        if self.state != "playing" or not self.started:
             return
 
         current_time = pygame.time.get_ticks()
@@ -210,29 +252,127 @@ class Game:
 
         # Stop if the player has lost all lives.
         self.update_state()
+    
+
+
 
 
     def reset(self) -> None:
-        """Restart the round without recreating the objects."""
         self.player.score = 0
         self.player.lives = self.initial_lives
+        self.player.level = 1
+        self._load_level()
+    
+    def _build_level(self) -> None:
+        """Create the maze, ghosts and pellets for the current level."""
+        level = self.player.level
+        size = self.config.levels[level - 1]
+        seed = self.config.seed if level == 1 else random.randrange(2**31)
+        self.maze = Maze(seed=seed, width=size.width, height=size.height)
+        self.player.x, self.player.y = self.player_start
+
+        cells = self.maze.reachable_cells(self.player_start)
+        px, py = self.player_start
+        far = sorted(cells, key=lambda c: abs(c[0] - px) + abs(c[1] - py),
+                    reverse=True)
+
+        cfg = self.config
+        
+        # More ghosts on higher levels (2, 3, 4), spread apart.
+        names = self.ALL_GHOSTS[:min(len(self.ALL_GHOSTS), level + 1)]
+        spawns: list[tuple[int, int]] = []
+        for cell in far:
+            if all(abs(cell[0] - s[0]) + abs(cell[1] - s[1]) >= 5
+                for s in spawns):
+                spawns.append(cell)
+            if len(spawns) == len(names):
+                break
+        self.ghosts = [Ghost(x, y, n) for (x, y), n in zip(spawns, names)]
+        
+
+        # Ghosts get 10% faster each level (never below 80 ms).
+        for ghost in self.ghosts:
+            ghost.move_delay = max(80, int(ghost.move_delay * 0.9 ** (level - 1)))
+
+        reserved = {self.player_start, *(g.start for g in self.ghosts)}
+        open_cells = sorted(c for c in cells if c not in reserved)
+        w, h = self.maze.width - 1, self.maze.height - 1
+        corners = [(0, 0), (w, 0), (0, h), (w, h)]
+        power = {
+            min(open_cells, key=lambda c: abs(c[0] - cx) + abs(c[1] - cy))
+            for cx, cy in corners
+        }
+        self.collectibles = [
+            Collectible(x, y, cfg.points_per_super_pacgum, is_power=True)
+            if (x, y) in power
+            else Collectible(x, y, cfg.points_per_pacgum)
+            for x, y in open_cells
+        ]
+        # self.collectibles = [
+        #     Collectible(x, y, 50, is_power=True) if (x, y) in power
+        #     else Collectible(x, y, 10)
+        #     for x, y in open_cells
+        # ]
+        # for c in self.collectibles[1:]:
+        #     c.collected = True
+        
+    def _load_level(self) -> None:
+        """Build the current level and hand it to the renderer."""
+        self._build_level()
         self.player.direction = (0, 0)
         self.next_direction = (0, 0)
-        for item in self.collectibles:
-            item.collected = False
-        self.respawn()  # player and ghost positions, power mode, ghost timers
-        self.start_time = pygame.time.get_ticks()
+        self.power_mode = False
+        self.started = False
         self.state = "playing"
-        self.player.lives = self.initial_lives
+        self.renderer.load_level(
+            self.maze.grid, self.player, self.collectibles, self.ghosts,
+            self.time_limit // 1000,
+        )
+
+    def next_level(self) -> None:
+        self.player.level += 1
+        self._load_level()
+        
+
+            
+    def start_round(self) -> None:
+        """Begin ghosts and timer on the first player input."""
+        now = pygame.time.get_ticks()
+        self.started = True
+        self.start_time = now
+        for ghost in self.ghosts:
+            ghost.last_move = now
+    def handle_name_input(self, event: pygame.event.Event) -> None:
+        """Edit the highscore name on the win and game-over screens."""
+        if event.key == pygame.K_RETURN:
+            ok, message = self.highscores.add_score(
+                self.name_buffer, self.player.score)
+            if ok:
+                self._leave_end_screen()
+            else:
+                self.name_message = message
+        elif event.key == pygame.K_ESCAPE:
+            self._leave_end_screen()          # skip saving
+        elif event.key == pygame.K_BACKSPACE:
+            self.name_buffer = self.name_buffer[:-1]
+        else:
+            char = event.unicode
+            if (len(char) == 1 and (char.isalnum() or char == " ")
+                    and len(self.name_buffer) < MAX_NAME_LEN):
+                self.name_buffer += char
+
+    def _leave_end_screen(self) -> None:
+        """Clear the name prompt and start over (menu comes later)."""
+        self.name_buffer = ""
+        self.name_message = ""
+        self.reset()
     def run(self) -> None:
         """Run the game event loop."""
-
         running = True
-
         try:
             while running:
                 self.update_power_mode()
-                self.update_player()      # new
+                self.update_player()
                 self.update_ghosts()
                 self.update_state()
 
@@ -241,24 +381,15 @@ class Game:
                         running = False
                     elif event.type == pygame.KEYDOWN:
                         if self.state != "playing":
-                            if event.key == pygame.K_r:
-                                self.reset()
-                        elif event.key == pygame.K_UP:
-                            self.next_direction = (0, -1)
-                        elif event.key == pygame.K_DOWN:
-                            self.next_direction = (0, 1)
-                        elif event.key == pygame.K_LEFT:
-                            self.next_direction = (-1, 0)
-                        elif event.key == pygame.K_RIGHT:
-                            self.next_direction = (1, 0)
+                            self.handle_name_input(event)
+                        elif event.key in DIRECTIONS:
+                            self.next_direction = DIRECTIONS[event.key]
+                            if not self.started:
+                                self.start_round()
 
-                self.renderer.render(self.remaining_seconds, self.state)
-                pygame.display.set_caption(
-                    f"Pacman - {self.state} - time {self.remaining_seconds}s"
-                    + (" - press R" if self.state != "playing" else "")
-                )
+                self.renderer.render(self.remaining_seconds, self.state,
+                                    self.name_buffer, self.name_message)
                 self.clock.tick(60)
-
         finally:
             pygame.quit()
 

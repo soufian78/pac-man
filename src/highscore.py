@@ -138,16 +138,21 @@ class ScoresParser:
         When the 10 slots are full, the new score replaces the lowest one
         if it is strictly higher, otherwise it is rejected.
         """
+        name = name.strip()
         if not self.check_name(name):
             return False, f"Invalid name. {NAME_RULES}"
         if not HighScores.is_valid_score(score):
             return False, (f"Invalid score. Must be an integer between 0 "
-                           f"and {MAX_SCORE}.")
+                        f"and {MAX_SCORE}.")
 
         scores = dict(self.scores.model_extra or {})
         if name in scores:
-            return False, "Name already exists."
-
+            if score <= scores[name]:
+                return False, f"{name} already has a score of {scores[name]}."
+        elif len(scores) >= MAX_SCORES:
+            if score <= min(scores.values()):
+                return False, "Score too low for the top 10."
+            del scores[min(scores, key=lambda key: scores[key])]
         scores[name] = score
         lowest_name = min(scores, key=lambda key: scores[key])
         if len(scores) > MAX_SCORES:

@@ -11,7 +11,7 @@ class Ghost:
         
         self.start = (x, y)
         self.last_move = 0
-
+        self.flashing = False
         # Each ghost has its own movement delay (milliseconds).
         speeds = {
             "blinky": 200,
@@ -19,7 +19,6 @@ class Ghost:
             "inky": 300,
             "clyde": 350,
         }
-
         self.move_delay = speeds.get(name, 300)
 
     def move(self, dx: int, dy: int) -> None:
@@ -131,34 +130,27 @@ class Ghost:
         dy = next_y - self.y
 
         self.move(dx, dy)
-
+    def _distances_from(self, origin: tuple[int, int], maze) -> dict:
+            """BFS distance (in steps) from origin to every reachable cell."""
+            dist = {origin: 0}
+            queue = deque([origin])
+            while queue:
+                x, y = queue.popleft()
+                for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                    nxt = (x + dx, y + dy)
+                    if nxt not in dist and not maze.is_wall(x, y, dx, dy):
+                        dist[nxt] = dist[(x, y)] + 1
+                        queue.append(nxt)
+            return dist
     def escape(self, player, maze) -> None:
-        """Move away from Pac-Man while the ghost is edible."""
-
-        current_distance = (
-            abs(self.x - player.x) + abs(self.y - player.y)
-        )
-
-        valid_moves = self.get_valid_moves(maze)
-
-        if not valid_moves:
-            return
-
+        """Move to the neighboring cell that is farthest from Pac-Man by path."""
+        dist = self._distances_from((player.x, player.y), maze)
         best_move = None
-        best_distance = current_distance
-
-        for dx, dy in valid_moves:
-            new_x = self.x + dx
-            new_y = self.y + dy
-
-            distance = (
-                abs(new_x - player.x) + abs(new_y - player.y)
-            )
-
-            if distance > best_distance:
-                best_distance = distance
-                best_move = (dx, dy)
-
+        best = dist.get((self.x, self.y), 0)
+        for dx, dy in self.get_valid_moves(maze):
+            d = dist.get((self.x + dx, self.y + dy), 0)
+            if d > best:
+                best, best_move = d, (dx, dy)
         if best_move is not None:
             self.move(*best_move)
 
@@ -221,4 +213,8 @@ class Ghost:
 
         # Unknown ghosts behave like Blinky.
         return (player.x, player.y)
+    
+            
+   
+
 

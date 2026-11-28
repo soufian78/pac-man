@@ -20,7 +20,7 @@ WEST = 8    # bit 3
 ALL_WALLS = 15
 
 # Layout
-CELL_SIZE = 35         # preferred cell size in pixels
+CELL_SIZE = 35       # preferred cell size in pixels
 WINDOW_PX = 1000     # fixed window size (width and height)
 HUD_HEIGHT = 32
 HUD_FONT_SIZE = 35
@@ -102,6 +102,7 @@ class Renderer:
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0])
+        
         maze_w = self.cols * self.cell_size + max(1, self.cell_size // 10)
         maze_h = self.rows * self.cell_size + max(1, self.cell_size // 10)
         self.offset_x = (self.window_width - maze_w) // 2
@@ -207,7 +208,10 @@ class Renderer:
         r = self.cell_size * 0.4
 
         if ghost.edible:
-            color = EDIBLE_COLOR
+            if ghost.flashing and (pygame.time.get_ticks() // 200) % 2:
+                color = (255, 255, 255)
+            else:
+                color = EDIBLE_COLOR
         else:
             color = GHOST_COLORS.get(
                 ghost.name.lower(), GHOST_PALETTE[index % len(GHOST_PALETTE)])
@@ -219,7 +223,7 @@ class Renderer:
                  (cx - r * 2 / 3, cy + r * 0.7), (cx - r, cy + r)]
         pygame.draw.polygon(self.screen, color, skirt)
         pygame.draw.circle(self.screen, color, (cx, cy), int(r))
-
+        
         # eyes
         eye_r = max(2, int(r * 0.3))
         for sign in (-1, 1):
@@ -276,13 +280,39 @@ class Renderer:
         cx, cy = self.window_width // 2, self.window_height // 2
         self.screen.blit(title, title.get_rect(center=(cx, cy - 30)))
         self.screen.blit(hint, hint.get_rect(center=(cx, cy + 40)))
+    
+    def _draw_overlay(self, state: str, name: str = "",
+                  message: str = "") -> None:
+        """Dim the screen and show the end screen with the name prompt."""
+        if state == "playing":
+            return
+        veil = pygame.Surface((self.window_width, self.window_height),
+                            pygame.SRCALPHA)
+        veil.fill((0, 0, 0, 170))
+        self.screen.blit(veil, (0, 0))
 
-    def render(self, remain_time: int | None = None,
-           state: str = "playing") -> None:
+        won = state == "won"
+        title = self.big_font.render(
+            "YOU WIN" if won else "GAME OVER", True,
+            PACMAN_COLOR if won else LOW_TIME_COLOR)
+        lines = [
+            (title, -90),
+            (self.font.render(f"Final score: {self.player.score}", True,
+                            TEXT_COLOR), -10),
+            (self.font.render(f"Name: {name}_", True, PACMAN_COLOR), 35),
+            (self.font.render("ENTER: save    ESC: skip", True,
+                            TEXT_COLOR), 80),
+        ]
+        if message:
+            lines.append(
+                (self.font.render(message, True, LOW_TIME_COLOR), 125))
+        cx, cy = self.window_width // 2, self.window_height // 2
+        for surface, dy in lines:
+            self.screen.blit(surface, surface.get_rect(center=(cx, cy + dy)))
 
-        """
-        Draw one full frame. Pass remain_time to update the timer.
-        """
+    def render(self, remain_time: int | None = None, state: str = "playing",
+           name: str = "", message: str = "") -> None:
+        """Draw one full frame. Pass remain_time to update the timer."""
         if remain_time is not None:
             self.remain_time = remain_time
         self.screen.fill(BACKGROUND)
@@ -291,7 +321,7 @@ class Renderer:
         self._draw_ghosts()
         self._draw_player()
         self._draw_hud()
-        self._draw_overlay(state)
+        self._draw_overlay(state, name, message)
         pygame.display.flip()
 
 
@@ -309,7 +339,7 @@ def main() -> None:
     collectibles = [
         Collectible(x=3, y=3),
         Collectible(x=5, y=5),
-        Collectible(x=8, y=8, super_bool=True),  # should not be in closed cell
+        Collectible(x=8, y=8, is_power=True),  # should not be in closed cell
     ]
     ghosts = [
         Ghost(x=10, y=10),
