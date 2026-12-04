@@ -5,7 +5,7 @@ from .renderer import Renderer, WINDOW_PX
 
 from .collectibles import Collectible
 from .ghosts import Ghost
-from .maze import Maze
+from .maze import Maze, _nearest
 from .player import Player
 import random
 
@@ -20,7 +20,8 @@ DIRECTIONS = {
     pygame.K_LEFT: (-1, 0), pygame.K_a: (-1, 0),
     pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
 }
-
+FAST_DELAY = 60   # player move delay (ms) with the speed cheat
+GHOST_RESPAWN_MS = 5000   # subject: respawn after 5 or 10 seconds
 class Game:
     """Coordinate the main game objects and game loop."""
     ALL_GHOSTS = ["blinky", "pinky", "inky", "clyde"]
@@ -47,6 +48,9 @@ class Game:
         self.highscores = ScoresParser(config.highscore_filename)
         self.name_buffer = ""
         self.name_message = ""
+
+        self.toast = ""
+        self.toast_until = 0
 
 # ... rest unchanged (screen, renderer, delays, clock)
         
@@ -91,8 +95,9 @@ class Game:
         # self.time_limit = 90_000
         # Initialize Pygame and create the game window.
         pygame.init()
-        self.screen = pygame.display.set_mode((WINDOW_PX, WINDOW_PX))
-
+        screen_h = pygame.display.Info().current_h
+        size = max(500, min(WINDOW_PX, screen_h - 120))   # room for title bar/taskbar
+        self.screen = pygame.display.set_mode((size, size))
         # Connect the renderer to the game objects.
         self.renderer = Renderer(
             self.screen,
@@ -102,7 +107,11 @@ class Game:
             self.ghosts,
             remain_time=self.time_limit // 1000,
         )
-        self.player_move_delay = 150
+        self.base_player_delay = 150
+        self.player_move_delay = self.base_player_delay
+        self.cheat_mode = False
+        self.invincible = False
+        self.ghosts_frozen = False
         self.player_last_move = 0
         self.next_direction = (0, 0)
 
@@ -176,23 +185,31 @@ class Game:
         for ghost in self.ghosts:
             ghost.x, ghost.y = ghost.start
             ghost.edible = False
+            ghost.dead = False
             ghost.last_move = now
         self.power_mode = False
 
-
     def check_ghost_collision(self) -> None:
+        """Handle contact between Pac-Man and the ghosts."""
         for ghost in self.ghosts:
+            if ghost.dead:
+                continue
             if (self.player.x, self.player.y) != (ghost.x, ghost.y):
                 continue
             if ghost.edible:
                 self.player.score += self.config.points_per_ghost
                 ghost.x, ghost.y = ghost.start
                 ghost.edible = False
+                ghost.dead = True
+                ghost.respawn_at = pygame.time.get_ticks() + GHOST_RESPAWN_MS
             else:
+                if self.invincible:
+                    continue
                 self.player.lose_life()
                 if self.player.lives > 0:
                     self.respawn()
                 return  # positions were reset, stop checking
+
 
 
     def activate_power_mode(self) -> None:
@@ -202,13 +219,15 @@ class Game:
         self.power_mode_start = pygame.time.get_ticks()
 
         for ghost in self.ghosts:
-            ghost.edible = True
+            if not ghost.dead:
+                ghost.edible = True
 
 
     def update_power_mode(self) -> None:
         """Deactivate power mode when its duration expires."""
 
-        if not self.power_mode:
+        if (self.state != "playing" or not self.started
+        or self.ghosts_frozen):
             return
 
         current_time = pygame.time.get_ticks()
@@ -227,30 +246,25 @@ class Game:
 
     def update_ghosts(self) -> None:
         """Move ghosts when their individual timers expire."""
-
-        if self.state != "playing" or not self.started:
+        if (self.state != "playing" or not self.started
+                or self.ghosts_frozen):
             return
 
-        current_time = pygame.time.get_ticks()
-
+        now = pygame.time.get_ticks()
         for ghost in self.ghosts:
-
-            last_move = ghost.last_move
-
-            # Check whether enough time has passed.
-            if current_time - last_move >= ghost.move_delay:
-
+            if ghost.dead:
+                if now >= ghost.respawn_at:
+                    ghost.dead = False
+                    ghost.last_move = now
+                continue
+            if now - ghost.last_move >= ghost.move_delay:
                 if ghost.edible:
                     ghost.escape(self.player, self.maze)
                 else:
                     ghost.chase(self.player, self.maze, self.ghosts)
+                ghost.last_move = now
 
-                ghost.last_move = current_time
-
-        # Check collisions after ghosts move.
         self.check_ghost_collision()
-
-        # Stop if the player has lost all lives.
         self.update_state()
     
 
@@ -269,44 +283,39 @@ class Game:
         size = self.config.levels[level - 1]
         seed = self.config.seed if level == 1 else random.randrange(2**31)
         self.maze = Maze(seed=seed, width=size.width, height=size.height)
+        w, h = self.maze.width, self.maze.height
+
+        # Player: the walkable cell closest to the middle of the maze.
+        self.player_start = _nearest((w // 2-1, h // 2),
+                                    self.maze.walkable_cells())
         self.player.x, self.player.y = self.player_start
-
         cells = self.maze.reachable_cells(self.player_start)
-        px, py = self.player_start
-        far = sorted(cells, key=lambda c: abs(c[0] - px) + abs(c[1] - py),
-                    reverse=True)
 
-        cfg = self.config
-        
-        # More ghosts on higher levels (2, 3, 4), spread apart.
-        names = self.ALL_GHOSTS[:min(len(self.ALL_GHOSTS), level + 1)]
-        spawns: list[tuple[int, int]] = []
-        for cell in far:
-            if all(abs(cell[0] - s[0]) + abs(cell[1] - s[1]) >= 5
-                for s in spawns):
-                spawns.append(cell)
-            if len(spawns) == len(names):
-                break
-        self.ghosts = [Ghost(x, y, n) for (x, y), n in zip(spawns, names)]
-        
+        # Super-pacgums on the cells closest to the 4 corners.
+        corners = [(w - 1, 0), (0, 0), (w - 1, h - 1), (0, h - 1)]
+        power_cells = {_nearest(c, cells) for c in corners}
+
+        # One ghost per corner (blinky, pinky, inky, clyde), next to its
+        # super-pacgum.
+        free = cells - power_cells - {self.player_start}
+        self.ghosts = [
+            Ghost(*_nearest(corner, free), name)
+            for corner, name in zip(corners, self.ALL_GHOSTS)
+        ]
 
         # Ghosts get 10% faster each level (never below 80 ms).
         for ghost in self.ghosts:
-            ghost.move_delay = max(80, int(ghost.move_delay * 0.9 ** (level - 1)))
+            ghost.move_delay = max(
+                80, int(ghost.move_delay * 0.9 ** (level - 1)))
 
+        # Pellets on every reachable cell except the player and ghost spawns.
         reserved = {self.player_start, *(g.start for g in self.ghosts)}
-        open_cells = sorted(c for c in cells if c not in reserved)
-        w, h = self.maze.width - 1, self.maze.height - 1
-        corners = [(0, 0), (w, 0), (0, h), (w, h)]
-        power = {
-            min(open_cells, key=lambda c: abs(c[0] - cx) + abs(c[1] - cy))
-            for cx, cy in corners
-        }
+        cfg = self.config
         self.collectibles = [
             Collectible(x, y, cfg.points_per_super_pacgum, is_power=True)
-            if (x, y) in power
+            if (x, y) in power_cells
             else Collectible(x, y, cfg.points_per_pacgum)
-            for x, y in open_cells
+            for x, y in sorted(cells - reserved)
         ]
         # self.collectibles = [
         #     Collectible(x, y, 50, is_power=True) if (x, y) in power
@@ -360,6 +369,54 @@ class Game:
             if (len(char) == 1 and (char.isalnum() or char == " ")
                     and len(self.name_buffer) < MAX_NAME_LEN):
                 self.name_buffer += char
+    def _announce(self, text: str) -> None:
+        """Show a short message on screen for two seconds."""
+        self.toast = text
+        self.toast_until = pygame.time.get_ticks() + 2000
+
+    @property
+    def toast_text(self) -> str:
+        """Current message, or "" once it has expired."""
+        return self.toast if pygame.time.get_ticks() < self.toast_until else ""
+
+    def handle_cheat_key(self, key: int) -> None:
+        """F1 toggles cheat mode; F2-F6 are the cheats (only when it is on)."""
+        def state(flag: bool) -> str:
+            return "ON" if flag else "OFF"
+
+        if key == pygame.K_F1:
+            self.cheat_mode = not self.cheat_mode
+            if not self.cheat_mode:
+                self.invincible = False
+                self.ghosts_frozen = False
+                self.player_move_delay = self.base_player_delay
+            self._announce(f"Cheat mode {state(self.cheat_mode)}")
+            return
+        if not self.cheat_mode:
+            return
+        if key == pygame.K_F2:
+            self.invincible = not self.invincible
+            self._announce(f"Invincible {state(self.invincible)}")
+        elif key == pygame.K_F3:
+            self._announce("Level skipped")
+            self.skip_level()
+        elif key in (pygame.K_F4, pygame.K_f):   # K_f: for keyboards without F4
+            self.ghosts_frozen = not self.ghosts_frozen
+            self._announce(f"Ghosts frozen {state(self.ghosts_frozen)}")
+        elif key == pygame.K_F5:
+            self.player.lives += 1
+            self._announce(f"Lives: {self.player.lives}")
+        elif key == pygame.K_F6:
+            fast = self.player_move_delay == self.base_player_delay
+            self.player_move_delay = (
+                FAST_DELAY if fast else self.base_player_delay)
+            self._announce(f"Fast player {state(fast)}")    
+    def skip_level(self) -> None:
+        """Cheat: mark every pellet as eaten, which wins the level."""
+        for item in self.collectibles:
+            item.collected = True
+        self.update_state()
+
 
     def _leave_end_screen(self) -> None:
         """Clear the name prompt and start over (menu comes later)."""
@@ -382,13 +439,18 @@ class Game:
                     elif event.type == pygame.KEYDOWN:
                         if self.state != "playing":
                             self.handle_name_input(event)
-                        elif event.key in DIRECTIONS:
-                            self.next_direction = DIRECTIONS[event.key]
-                            if not self.started:
-                                self.start_round()
+                        else:
+                            self.handle_cheat_key(event.key)
+                            if event.key in DIRECTIONS:
+                                self.next_direction = DIRECTIONS[event.key]
+                                if not self.started:
+                                    self.start_round()
 
+                for ghost in self.ghosts:
+                    ghost.frozen = self.ghosts_frozen
                 self.renderer.render(self.remaining_seconds, self.state,
-                                    self.name_buffer, self.name_message)
+                                        self.name_buffer, self.name_message,
+                                        toast=self.toast_text)
                 self.clock.tick(60)
         finally:
             pygame.quit()

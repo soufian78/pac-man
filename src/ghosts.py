@@ -12,12 +12,18 @@ class Ghost:
         self.start = (x, y)
         self.last_move = 0
         self.flashing = False
+        self.frozen = False
+        self.toast = ""
+        self.toast_until = 0
+
+        self.dead = False
+        self.respawn_at = 0
         # Each ghost has its own movement delay (milliseconds).
         speeds = {
-            "blinky": 200,
-            "pinky": 250,
-            "inky": 300,
-            "clyde": 350,
+            "blinky": 350,
+            "pinky": 400,
+            "inky": 450,
+            "clyde": 500,
         }
         self.move_delay = speeds.get(name, 300)
 

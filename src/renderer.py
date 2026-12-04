@@ -21,7 +21,7 @@ ALL_WALLS = 15
 
 # Layout
 CELL_SIZE = 35       # preferred cell size in pixels
-WINDOW_PX = 1000     # fixed window size (width and height)
+WINDOW_PX = 800     # fixed window size (width and height)
 HUD_HEIGHT = 32
 HUD_FONT_SIZE = 35
 LOW_TIME = 10           # seconds left before the timer turns red
@@ -77,8 +77,7 @@ class Renderer:
         self.ghosts = ghosts
         self.remain_time = remain_time
         self.base_cell_size = cell_size
-        self.window_width = WINDOW_PX
-        self.window_height = WINDOW_PX
+        self.window_width, self.window_height = screen.get_size()
         self.cell_size = cell_size
         self.rows: int = 0
         self.cols: int = 0
@@ -88,6 +87,8 @@ class Renderer:
         self.font = pygame.font.SysFont(None, HUD_FONT_SIZE)
         self.big_font = pygame.font.SysFont(None, 90)
 
+        self.small_font = pygame.font.SysFont(None, 24)
+        
         self.set_grid(grid)
         pygame.display.set_caption("Pac-Man")
 
@@ -102,13 +103,15 @@ class Renderer:
         self.grid = grid
         self.rows = len(grid)
         self.cols = len(grid[0])
-        
+        fit = min((self.window_width - 5) // self.cols,
+                (self.window_height - HUD_HEIGHT - 5) // self.rows)
+        self.cell_size = max(8, min(self.base_cell_size, fit))
         maze_w = self.cols * self.cell_size + max(1, self.cell_size // 10)
         maze_h = self.rows * self.cell_size + max(1, self.cell_size // 10)
         self.offset_x = (self.window_width - maze_w) // 2
         self.offset_y = (self.window_height - maze_h - HUD_HEIGHT) // 2
 
-        if maze_w > WINDOW_PX or maze_h > WINDOW_PX:
+        if maze_w > self.window_width or maze_h > self.window_height - HUD_HEIGHT:
             raise ValueError("maze too large for the window")
         self.maze_surface = self._build_maze_surface(maze_w, maze_h)
 
@@ -206,8 +209,9 @@ class Renderer:
     def _draw_ghost(self, ghost: Ghost, index: int) -> None:
         cx, cy = self._center(ghost.x, ghost.y)
         r = self.cell_size * 0.4
-
-        if ghost.edible:
+        if ghost.frozen:
+            color = (140, 150, 170)
+        elif ghost.edible:
             if ghost.flashing and (pygame.time.get_ticks() // 200) % 2:
                 color = (255, 255, 255)
             else:
@@ -215,7 +219,6 @@ class Renderer:
         else:
             color = GHOST_COLORS.get(
                 ghost.name.lower(), GHOST_PALETTE[index % len(GHOST_PALETTE)])
-
         # body: round head + skirt with a wavy bottom edge
         skirt = [(cx - r, cy), (cx + r, cy), (cx + r, cy + r),
                  (cx + r * 2 / 3, cy + r * 0.7), (cx + r / 3, cy + r),
@@ -237,7 +240,10 @@ class Renderer:
                                    max(1, eye_r // 2))
 
     def _draw_ghosts(self) -> None:
+        """Draw every ghost that is currently alive."""
         for index, ghost in enumerate(self.ghosts):
+            if ghost.dead:
+                continue
             self._draw_ghost(ghost, index)
 
     # ------------------------------------------------------------ HUD
@@ -310,8 +316,17 @@ class Renderer:
         for surface, dy in lines:
             self.screen.blit(surface, surface.get_rect(center=(cx, cy + dy)))
 
+    
+    def _draw_toast(self, text: str) -> None:
+        """Show a short message near the top of the maze (cheat feedback)."""
+        if not text:
+            return
+        label = self.font.render(text, True, PACMAN_COLOR)
+        rect = label.get_rect(center=(self.window_width // 2, 70))
+        pygame.draw.rect(self.screen, HUD_BG, rect.inflate(30, 16))
+        self.screen.blit(label, rect)
     def render(self, remain_time: int | None = None, state: str = "playing",
-           name: str = "", message: str = "") -> None:
+           name: str = "", message: str = "", toast:str="") -> None:
         """Draw one full frame. Pass remain_time to update the timer."""
         if remain_time is not None:
             self.remain_time = remain_time
@@ -321,6 +336,9 @@ class Renderer:
         self._draw_ghosts()
         self._draw_player()
         self._draw_hud()
+
+        self._draw_toast(toast)
+
         self._draw_overlay(state, name, message)
         pygame.display.flip()
 
