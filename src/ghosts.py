@@ -14,10 +14,10 @@ class Ghost:
         self.flashing = False
         # Each ghost has its own movement delay (milliseconds).
         speeds = {
-            "blinky": 200,
-            "pinky": 250,
-            "inky": 300,
-            "clyde": 350,
+            "blinky": 2000,
+            "pinky": 2500,
+            "inky": 3000,
+            "clyde": 3500,
         }
         self.move_delay = speeds.get(name, 300)
 
