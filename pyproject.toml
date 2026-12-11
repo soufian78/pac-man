@@ -6,6 +6,8 @@ description = "A Pac-Man arcade game written in Python"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "mazegenerator",
+    "pydantic>=2.14.4",
     "pygame",
 ]
 
@@ -15,3 +17,6 @@ dev = [
     "mypy",
     "pytest",
 ]
+
+[tool.uv.sources]
+mazegenerator = { path = "mazegenerator-00001/mazegenerator-2.1.0-py3-none-any.whl" }

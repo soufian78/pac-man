@@ -1,8 +1,14 @@
 from mazegenerator.mazegenerator import MazeGenerator
-from typing import Any
+from typing import Any, Iterable
 from collections import deque
 
+ALL_WALLS = 15  # fully closed cell (the "42" block)
 
+def _nearest(target: tuple[int, int],
+             pool: Iterable[tuple[int, int]]) -> tuple[int, int]:
+    """Return the cell of pool closest to target (Manhattan distance)."""
+    return min(pool, key=lambda c: abs(c[0] - target[0])
+               + abs(c[1] - target[1]))
 class Maze:
     """Represent a game maze."""
 
@@ -78,3 +84,9 @@ class Maze:
             return bool(cell & 8)
 
         return False
+    def walkable_cells(self) -> list[tuple[int, int]]:
+        """Every cell that is not a fully closed block."""
+        return [(x, y)
+                for y in range(self.height)
+                for x in range(self.width)
+                if self.grid[y][x] != ALL_WALLS]
