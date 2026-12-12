@@ -103,8 +103,6 @@ class Menu:
             self.draw()
             clock.tick(FPS)
 
-    # ------------------------------------------------------------ page
-
     def _build_page(self) -> None:
         """Draw the whole (static) page once."""
         page, h = self.page, self.window_height

@@ -44,7 +44,7 @@ class Game:
         self.power_mode_duration = 8000  # 8 seconds
         self.power_mode_start = 0
 
-        self.state = "menu"  # "menu", "playing", "game_over", "won"
+        self.state = "menu"  # "menu", "playing", "game_over", "won", "paused"
         self.started = False
         self.highscores = ScoresParser(config.highscore_filename)
         self.name_buffer = ""
@@ -90,7 +90,7 @@ class Game:
         self.power_mode_duration = 8000  # 8 seconds
         self.power_mode_start = 0
 
-        self.state = "menu" # "menu", "playing", "game_over", "won"
+        self.state = "menu" # "menu", "playing", "game_over", "won", "paused"
         self.started = False
 
         # self.time_limit = 90_000
@@ -121,12 +121,18 @@ class Game:
 
         self.clock = pygame.time.Clock()
         self.start_time = pygame.time.get_ticks()
+        self.start_pause = pygame.time.get_ticks()
+        self.paused_time = 0
 
     @property
     def remaining_seconds(self) -> int:
         if not self.started:
             return self.time_limit // 1000
-        elapsed = pygame.time.get_ticks() - self.start_time
+        if self.state == "paused":
+            elapsed = self.start_pause - self.start_time - self.paused_time
+        else:
+            elapsed = pygame.time.get_ticks() - self.start_time \
+                  - self.paused_time
         return max(0, (self.time_limit - elapsed) // 1000)
 
     def resolve_player_tile(self) -> None:
@@ -389,6 +395,22 @@ class Game:
         """Current message, or "" once it has expired."""
         return self.toast if pygame.time.get_ticks() < self.toast_until else ""
 
+    def handle_pause_key(self, key: int) -> None:
+        """P pauses the game, and unpauses it."""
+        if key == pygame.K_p:
+            if self.state == "playing":
+                self.state = "paused"
+                self.start_pause = pygame.time.get_ticks()
+                self._announce("Game paused")
+            elif self.state == "paused":
+                self.state = "playing"
+                self.paused_time += pygame.time.get_ticks() - self.start_pause
+                self._announce("Game resumed")
+        elif key == pygame.K_m and self.state == "paused":
+            self.state = "menu"
+            self._announce("Game aborted, back to menu")
+
+
     def handle_cheat_key(self, key: int) -> None:
         """F1 toggles cheat mode; F2-F6 are the cheats (only when it is on)."""
         def state(flag: bool) -> str:
@@ -451,6 +473,7 @@ class Game:
                             self.handle_name_input(event)
                         else:
                             self.handle_cheat_key(event.key)
+                            self.handle_pause_key(event.key)
                             if event.key in DIRECTIONS:
                                 self.next_direction = DIRECTIONS[event.key]
                                 if not self.started:
@@ -473,6 +496,7 @@ class Game:
                 self.clock.tick(60)
         finally:
             pygame.quit()
+
 
 if __name__ == "__main__":
     game = Game()
