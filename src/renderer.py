@@ -88,7 +88,7 @@ class Renderer:
         self.big_font = pygame.font.SysFont(None, 90)
 
         self.small_font = pygame.font.SysFont(None, 24)
-        
+
         self.set_grid(grid)
         pygame.display.set_caption("Pac-Man")
 
@@ -226,7 +226,7 @@ class Renderer:
                  (cx - r * 2 / 3, cy + r * 0.7), (cx - r, cy + r)]
         pygame.draw.polygon(self.screen, color, skirt)
         pygame.draw.circle(self.screen, color, (cx, cy), int(r))
-        
+
         # eyes
         eye_r = max(2, int(r * 0.3))
         for sign in (-1, 1):
@@ -286,7 +286,7 @@ class Renderer:
         cx, cy = self.window_width // 2, self.window_height // 2
         self.screen.blit(title, title.get_rect(center=(cx, cy - 30)))
         self.screen.blit(hint, hint.get_rect(center=(cx, cy + 40)))
-    
+
     def _draw_overlay(self, state: str, name: str = "",
                   message: str = "") -> None:
         """Dim the screen and show the end screen with the name prompt."""
@@ -316,7 +316,7 @@ class Renderer:
         for surface, dy in lines:
             self.screen.blit(surface, surface.get_rect(center=(cx, cy + dy)))
 
-    
+
     def _draw_toast(self, text: str) -> None:
         """Show a short message near the top of the maze (cheat feedback)."""
         if not text:
