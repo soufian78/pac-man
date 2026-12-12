@@ -1,4 +1,9 @@
-"""Simple static main menu: title, high scores and a start message."""
+"""
+Simple static main menu:
+◦ Start Game - Allows the player to start a new game.
+◦ View Highscores - Displays the Top 10 scores with player names.
+◦ Instructions - Shows the game controls and rules.
+◦ Exit - Closes the game application."""
 
 from __future__ import annotations
 import pygame
@@ -7,20 +12,40 @@ from .renderer import (
 from .highscore import ScoresParser
 
 TITLE = "PAC-MAN"
-MESSAGE = "PRESS SPACE TO START"
 MAX_SCORES = 10
 MAX_NAME_LEN = 10
 FPS = 30
 
 PANEL_BG = (12, 12, 36)
 EMPTY_COLOR = (80, 80, 100)
-MEDALS = [(255, 215, 0), (200, 200, 215), (205, 127, 50)]  # top 3
+MEDALS = [(255, 215, 0), (200, 200, 215), (205, 127, 50)]
 
+INSTRUCTIONS: list[str] = [
+    "CONTROLS",
+    "Arrows / WASD : move",
+    "P : pause / resume",
+    "Space / Enter : confirm      Esc : back",
+    "",
+    "CHEAT MODE (press F1 first)",
+    "F2 invincible    F3 skip level",
+    "F4 / F freeze ghosts",
+    "F5 +1 life       F6 fast player",
+    "",
+    "RULES",
+    "Eat every pacgum to clear the level",
+    "Super-pacgums (corners) make ghosts edible",
+    "Ghosts respawn 5s after being eaten",
+    "Touched by a ghost = lose a life",
+    "Timer starts at your first move",
+    "Time runs out = game over",
+    "Ghosts get faster each level",
+]
 
 class Menu:
     """
-    Static main menu: large yellow title, the 10 best high scores read from
-    a JSON file (hollow bullets for empty slots) and a start message.
+    Main menu: large yellow title, the 10 best high scores read from
+    a JSON file (hollow bullets for empty slots), game instructions,
+    and a start message.
 
     Use run() for a blocking loop that returns True when SPACE is pressed
     (False if the window is closed), or call handle_event() and draw()
@@ -89,24 +114,48 @@ class Menu:
         page.blit(title, title.get_rect(center=(self.window_width // 2,
                                                 int(h * 0.13))))
 
-        panel = pygame.Rect(0, int(h * 0.27), int(self.window_width * 0.6),
-                            int(h * 0.55))
-        panel.centerx = self.window_width // 2
-        pygame.draw.rect(page, BACKGROUND, panel)
-        pygame.draw.rect(page, BLOCK_COLOR, panel, width=3)
+        scores_panel = pygame.Rect(0, int(h * 0.2),
+                            int(self.window_width * 0.4),
+                            int(h * 0.35))
+        scores_panel.centerx = self.window_width // 2
+        pygame.draw.rect(page, BACKGROUND, scores_panel)
+        pygame.draw.rect(page, BLOCK_COLOR, scores_panel, width=3)
 
         heading = self._font(int(h * 0.04)).render("HIGH SCORES", True,
                                                    TEXT_COLOR)
         page.blit(heading, heading.get_rect(
-            center=(panel.centerx, panel.top + int(panel.height * 0.08))))
+            center=(scores_panel.centerx,
+                    scores_panel.top + int(scores_panel.height * 0.08))))
 
-        self._draw_rows(panel)
+        instructions_panel = pygame.Rect(0, int(h * 0.6),
+                                        int(self.window_width * 0.9),
+                                        int(h * 0.3))
+        instructions_panel.centerx = self.window_width // 2
+        pygame.draw.rect(page, BLOCK_COLOR, instructions_panel, width=3)
 
-        message = self._font(int(h * 0.04)).render(MESSAGE, True, PACMAN_COLOR)
+        self._draw_score_rows(scores_panel)
+        self._draw_instructions(instructions_panel)
+
+        message = self._font(int(h * 0.04)).render("PRESS SPACE TO START",
+                                                   True, PACMAN_COLOR)
         page.blit(message, message.get_rect(
-            center=(self.window_width // 2, int(h * 0.92))))
+            center=(self.window_width // 2, int(h * 0.95))))
 
-    def _draw_rows(self, panel: pygame.Rect) -> None:
+    def _draw_instructions(self, panel: pygame.Rect) -> None:
+        """Draw the instructions text in the given panel."""
+        num_lines = len(INSTRUCTIONS)
+        top = panel.top
+        for enum, line in enumerate(INSTRUCTIONS):
+            message = self._font(int(self.window_height * 0.02)).render(line, True, TEXT_COLOR)
+            side = panel.left + int(panel.width * 0.01) if enum < num_lines // 2 else panel.centerx
+            self.page.blit(message, message.get_rect(
+                midleft=(side,
+                        panel.top + int(panel.height * 0.2))))
+            panel.top += int(panel.height * 0.07)
+            if enum == num_lines // 2 - 1:
+                panel.top = top
+
+    def _draw_score_rows(self, panel: pygame.Rect) -> None:
         font = self._font(int(self.window_height * 0.034))
         top = panel.top + int(panel.height * 0.17)
         row_h = (panel.height - int(panel.height * 0.21)) / MAX_SCORES
