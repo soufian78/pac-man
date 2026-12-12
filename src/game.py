@@ -237,7 +237,8 @@ class Game:
 
         current_time = pygame.time.get_ticks()
 
-        remaining = self.power_mode_duration - (current_time - self.power_mode_start)
+        remaining = self.power_mode_duration - (
+                            current_time - self.power_mode_start)
         for ghost in self.ghosts:
             ghost.flashing = remaining <= 2000
 
@@ -286,6 +287,7 @@ class Game:
         """Create the maze, ghosts and pellets for the current level."""
         level = self.player.level
         size = self.config.levels[level - 1]
+        pacgums = self.config.pacgum
         seed = self.config.seed if level == 1 else random.randrange(2**31)
         self.maze = Maze(seed=seed, width=size.width, height=size.height)
         w, h = self.maze.width, self.maze.height
@@ -316,12 +318,15 @@ class Game:
         # Pellets on every reachable cell except the player and ghost spawns.
         reserved = {self.player_start, *(g.start for g in self.ghosts)}
         cfg = self.config
-        self.collectibles = [
+        super_collectibles = [
             Collectible(x, y, cfg.points_per_super_pacgum, is_power=True)
-            if (x, y) in power_cells
-            else Collectible(x, y, cfg.points_per_pacgum)
-            for x, y in sorted(cells - reserved)
+            for x, y in sorted(power_cells)
         ]
+        collectibles = [
+            Collectible(x, y, cfg.points_per_pacgum)
+            for x, y in list(cells - reserved - power_cells)[:pacgums]
+        ]
+        self.collectibles = super_collectibles + collectibles
         # self.collectibles = [
         #     Collectible(x, y, 50, is_power=True) if (x, y) in power
         #     else Collectible(x, y, 10)
@@ -433,10 +438,6 @@ class Game:
         running = True
         try:
             while running:
-                self.update_power_mode()
-                self.update_player()
-                self.update_ghosts()
-                self.update_state()
 
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
@@ -454,15 +455,22 @@ class Game:
                                 self.next_direction = DIRECTIONS[event.key]
                                 if not self.started:
                                     self.start_round()
+
                 if self.state == "menu":
                     self.menu.draw()
                 else:
+                    self.update_power_mode()
+                    self.update_player()
+                    self.update_ghosts()
+                    self.update_state()
+
                     for ghost in self.ghosts:
                         ghost.frozen = self.ghosts_frozen
                     self.renderer.render(self.remaining_seconds, self.state,
-                                            self.name_buffer, self.name_message,
+                                            self.name_buffer,
+                                            self.name_message,
                                             toast=self.toast_text)
-                    self.clock.tick(60)
+                self.clock.tick(60)
         finally:
             pygame.quit()
 
