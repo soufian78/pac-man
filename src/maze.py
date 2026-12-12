@@ -19,7 +19,9 @@ class Maze:
         self.grid: list[list[int]] = self._generate_grid()
 
     def reachable_cells(self, start: tuple[int, int]) -> set[tuple[int, int]]:
-        """Return every cell reachable from start by walking through openings."""
+        """
+        Return every cell reachable from start by walking through openings.
+        """
         seen = {start}
         queue = deque([start])
         while queue:
@@ -45,7 +47,6 @@ class Maze:
         """
         maze = MazeGenerator(
             (self.width, self.height), seed=self.seed)
-        maze.generate()
         return maze.maze
 
     def get_path(self,
@@ -90,3 +91,23 @@ class Maze:
                 for y in range(self.height)
                 for x in range(self.width)
                 if self.grid[y][x] != ALL_WALLS]
+
+
+def main() -> None:
+    """Test the Maze class."""
+    # maze = MazeGenerator(
+    #             (10, 10), seed=42)
+    maze = Maze(seed=42, width=10, height=10)
+    # print("Maze grid:")
+    # for row in maze.grid:
+    #     print(row)
+    # start = (0, 0)
+    # end = (9, 9)
+    # path = maze.get_path(start, end)
+    # if path:
+    #     print(f"Shortest path from {start} to {end}: {path}")
+    # else:
+    #     print(f"No path found from {start} to {end}.")
+
+if __name__ == "__main__":
+    main()
