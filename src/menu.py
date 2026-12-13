@@ -24,7 +24,7 @@ INSTRUCTIONS: list[str] = [
     "CONTROLS",
     "Arrows / WASD : move",
     "P : pause / resume",
-    "Space / Enter : confirm      Esc : back",
+    "Enter : confirm      Esc : quit",
     "",
     "CHEAT MODE (press F1 first)",
     "F2 invincible    F3 skip level",
@@ -79,7 +79,8 @@ class Menu:
 
     def handle_event(self, event: pygame.event.Event) -> str | None:
         """Return "start" on SPACE, "quit" on window close, else None."""
-        if event.type == pygame.QUIT:
+        if event.type == pygame.QUIT or (
+            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             return "quit"
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
             return "start"
@@ -87,6 +88,7 @@ class Menu:
 
     def draw(self) -> None:
         """Show the menu."""
+        self.refresh()
         self.screen.blit(self.page, (0, 0))
         pygame.display.flip()
 
@@ -102,8 +104,6 @@ class Menu:
                     return False
             self.draw()
             clock.tick(FPS)
-
-    # ------------------------------------------------------------ page
 
     def _build_page(self) -> None:
         """Draw the whole (static) page once."""

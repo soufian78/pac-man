@@ -268,25 +268,6 @@ class Renderer:
                         self.window_height - HUD_HEIGHT // 2))
             self.screen.blit(label, rect)
 
-    # ------------------------------------------------------------ frame
-    def _draw_overlay(self, state: str) -> None:
-        """Dim the screen and show the end message when the round is over."""
-        if state == "playing":
-            return
-        veil = pygame.Surface((self.window_width, self.window_height),
-                            pygame.SRCALPHA)
-        veil.fill((0, 0, 0, 170))
-        self.screen.blit(veil, (0, 0))
-
-        won = state == "won"
-        title = self.big_font.render(
-            "YOU WIN" if won else "GAME OVER", True,
-            PACMAN_COLOR if won else LOW_TIME_COLOR)
-        hint = self.font.render("Press R to restart", True, TEXT_COLOR)
-        cx, cy = self.window_width // 2, self.window_height // 2
-        self.screen.blit(title, title.get_rect(center=(cx, cy - 30)))
-        self.screen.blit(hint, hint.get_rect(center=(cx, cy + 40)))
-
     def _draw_overlay(self, state: str, name: str = "",
                   message: str = "") -> None:
         """Dim the screen and show the end screen with the name prompt."""
@@ -296,25 +277,40 @@ class Renderer:
                             pygame.SRCALPHA)
         veil.fill((0, 0, 0, 170))
         self.screen.blit(veil, (0, 0))
-
-        won = state == "won"
-        title = self.big_font.render(
-            "YOU WIN" if won else "GAME OVER", True,
-            PACMAN_COLOR if won else LOW_TIME_COLOR)
-        lines = [
-            (title, -90),
-            (self.font.render(f"Final score: {self.player.score}", True,
-                            TEXT_COLOR), -10),
-            (self.font.render(f"Name: {name}_", True, PACMAN_COLOR), 35),
-            (self.font.render("ENTER: save    ESC: skip", True,
-                            TEXT_COLOR), 80),
-        ]
-        if message:
-            lines.append(
-                (self.font.render(message, True, LOW_TIME_COLOR), 125))
         cx, cy = self.window_width // 2, self.window_height // 2
+        title = self.big_font.render("", True, PACMAN_COLOR)
+        lines: list[tuple[pygame.Surface, int]] = []
+
+        if state == "won" or state == "game_over":
+            won = state == "won"
+            title = self.big_font.render(
+                "YOU WIN" if won else "GAME OVER", True,
+                PACMAN_COLOR if won else LOW_TIME_COLOR)
+            lines = [
+                (title, -90),
+                (self.font.render(f"Final score: {self.player.score}", True,
+                                TEXT_COLOR), -10),
+                (self.font.render(f"Name: {name}_", True, PACMAN_COLOR), 35),
+                (self.font.render("ENTER: save    ESC: skip", True,
+                                TEXT_COLOR), 80),
+            ]
+        elif state == "paused":
+            title = self.big_font.render("PAUSED", True, PACMAN_COLOR)
+            lines = [
+                (title, -30),
+                (self.font.render("Press P to resume", True, TEXT_COLOR), 10),
+                (self.font.render("Press M to give up the game "
+                                  "and return to the main menu",
+                                  True, TEXT_COLOR), 40),
+            ]
+        if message:
+            for enum, line in enumerate(message.splitlines()):
+                lines.append(
+                    (self.font.render(line, True, LOW_TIME_COLOR),
+                     125 + 30 * enum))
         for surface, dy in lines:
-            self.screen.blit(surface, surface.get_rect(center=(cx, cy + dy)))
+            self.screen.blit(surface,
+                                surface.get_rect(center=(cx, cy + dy)))
 
 
     def _draw_toast(self, text: str) -> None:
