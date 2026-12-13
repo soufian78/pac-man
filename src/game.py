@@ -8,7 +8,7 @@ from .collectibles import Collectible
 from .ghosts import Ghost
 from .maze import Maze, _nearest
 from .player import Player
-import random
+import secrets
 
 import pygame
 
@@ -294,7 +294,7 @@ class Game:
         level = self.player.level
         size = self.config.levels[level - 1]
         pacgums = self.config.pacgum
-        seed = self.config.seed if level == 1 else random.randrange(2**31)
+        seed = self.config.seed if level == 1 else secrets.randbelow(2**32)
         self.maze = Maze(seed=seed, width=size.width, height=size.height)
         w, h = self.maze.width, self.maze.height
 
