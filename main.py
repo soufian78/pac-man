@@ -12,7 +12,8 @@ def main() -> int:
         print("Usage: python3 pac-man.py config.json", file=sys.stderr)
         return 1
     config = ConfigLoader(sys.argv[1]).get_config()
-    Game(config).run()
+    game = Game(config)
+    game.run()
     print(config.levels[0].height)
     return 0
 

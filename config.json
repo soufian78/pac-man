@@ -1,39 +1,22 @@
 {
-    
+
     "highscore_filename": "highscores.json",
     "levels": [
-
         {
-            "width": 10,
-            "height": 10
-        }
-        {
-            "width": 10,
-            "height": 10
+            "width": 12,
+            "height": 12
         },
         {
-            "width": 10,
-            "height": 10
-        },
-        {
-            "width": 10,
-            "height": 10
-        },
-        {
-            "width": 10,
-            "height": 10
-        },
-        {
-            "width": 10,
-            "height": 10
+            "width": 5,
+            "height": 5
         }
     ],
-    
-    "lives": 0,
-    "pacgum": 2,
+
+    "lives": 3,
+    "pacgum": 0,
     "points_per_pacgum": 10,
     "points_per_super_pacgum": 50,
     "points_per_ghost": 400,
     "seed": 42,
-    "level_max_time": 190
+    "level_max_time": 15
 }
