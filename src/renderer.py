@@ -304,8 +304,10 @@ class Renderer:
                                   True, TEXT_COLOR), 40),
             ]
         if message:
-            lines.append(
-                (self.font.render(message, True, LOW_TIME_COLOR), 125))
+            for enum, line in enumerate(message.splitlines()):
+                lines.append(
+                    (self.font.render(line, True, LOW_TIME_COLOR),
+                     125 + 30 * enum))
         for surface, dy in lines:
             self.screen.blit(surface,
                                 surface.get_rect(center=(cx, cy + dy)))

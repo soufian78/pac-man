@@ -3,8 +3,8 @@
     "highscore_filename": "highscores.json",
     "levels": [
         {
-            "width": 32,
-            "height": 32
+            "width": 12,
+            "height": 12
         },
         {
             "width": 5,
@@ -13,10 +13,10 @@
     ],
 
     "lives": 3,
-    "pacgum": 2,
+    "pacgum": 0,
     "points_per_pacgum": 10,
     "points_per_super_pacgum": 50,
     "points_per_ghost": 400,
     "seed": 42,
-    "level_max_time": 90
+    "level_max_time": 15
 }

@@ -454,7 +454,8 @@ class Game:
         """Clear the name prompt and start over (menu comes later)."""
         self.name_buffer = ""
         self.name_message = ""
-        self.reset()
+        self.state = "menu"
+
     def run(self) -> None:
         """Run the game event loop."""
         running = True
@@ -468,6 +469,8 @@ class Game:
                         if self.menu.handle_event(event) == "start":
                             self.state = "playing"
                             self.reset()
+                        elif self.menu.handle_event(event) == "quit":
+                            running = False
                     elif event.type == pygame.KEYDOWN:
                         if self.state == "game_over" or self.state == "won":
                             self.handle_name_input(event)

@@ -11,7 +11,7 @@ MAX_SCORES = 10
 MAX_NAME_LEN = 10
 MAX_SCORE = 100_000_000
 
-NAME_RULES = (f"Must be non-empty, max {MAX_NAME_LEN} characters, "
+NAME_RULES = (f"Must be non-empty, max {MAX_NAME_LEN} characters,\n"
               "letters, digits and spaces only.")
 
 
@@ -160,12 +160,12 @@ class ScoresParser:
         try:
             new_scores = HighScores(**scores)  # validate the updated scores
         except ValidationError as error:
-            return False, f"Invalid scores: {error.errors()[0]['msg']}"
+            return False, f"Invalid scores:\n{error.errors()[0]['msg']}"
 
         try:
             self._write(new_scores)
         except OSError as error:
-            return False, f"Could not save scores: {error}"
+            return False, f"Could not save scores:\n{error}"
 
         self.scores = new_scores
         return True, "Score added successfully."
