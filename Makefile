@@ -1,3 +1,6 @@
+name = pac-man.py
+config_file = ./config.json
+
 
 install:
 	@if [ ! -d ".venv" ]; then \
@@ -16,7 +19,10 @@ install:
 	.venv/bin/pip install -r requirements.txt
 
 run:
-	.venv/bin/python3 main.py config.json
+	.venv/bin/python3 $(name) $(config_file)
+
+debug:
+	.venv/bin/python3 -m pdb $(name) $(config_file)
 
 clean:
 	rm -rf .venv
