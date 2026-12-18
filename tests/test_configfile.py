@@ -19,7 +19,7 @@ def test_load_config_valid_and_ignores_comments(tmp_path):
     config_data = """
     # Game Configuration File
     {
-        "lives": 5,
+        "lives": 5, 
         "seed": 42,
         "points_per_pacgum": 15
     }
@@ -136,7 +136,7 @@ def test_load_config_empty_object_uses_defaults(tmp_path, capsys):
     assert capsys.readouterr().out == ""
 
 
-def test_load_config_valid_values_are_kept(tmp_path, capsys):
+def test_too_many_levels_are_overwritten(tmp_path, capsys):
     """Test that valid values are loaded unchanged."""
     data = {
         "highscore_filename": "scores.json",
@@ -154,10 +154,10 @@ def test_load_config_valid_values_are_kept(tmp_path, capsys):
     for key, value in data.items():
         if key != "levels":
             assert config[key] == value
-    assert len(config["levels"]) == 1
-    assert _lvl(config["levels"][0], "width") == 10
-    assert _lvl(config["levels"][0], "height") == 12
-    assert capsys.readouterr().out == ""
+    assert len(config["levels"]) == 10
+    assert _lvl(config["levels"][0], "width") == 28
+    assert _lvl(config["levels"][0], "height") == 31
+    assert "Warning" in capsys.readouterr().out
 
 
 # ---------- lives (>= 1) ----------
@@ -293,7 +293,7 @@ def test_load_config_invalid_level_size_uses_default(
 
 def test_load_config_level_size_minimum_is_accepted(tmp_path):
     """Test that the smallest valid size (1x1) is kept."""
-    config = _load(tmp_path, {"levels": [{"width": 1, "height": 1}]})
+    config = _load(tmp_path, {"levels": [{"width": 1, "height": 1}] * 10})
 
     assert _lvl(config["levels"][0], "width") == 1
     assert _lvl(config["levels"][0], "height") == 1
@@ -301,7 +301,7 @@ def test_load_config_level_size_minimum_is_accepted(tmp_path):
 
 def test_load_config_level_ignores_unknown_keys(tmp_path):
     """Test that unknown keys inside a level are ignored."""
-    config = _load(tmp_path, {"levels": [{"width": 10, "color": "red"}]})
+    config = _load(tmp_path, {"levels": [{"width": 10, "color": "red"}] * 10})
 
     assert _lvl(config["levels"][0], "width") == 10
 
@@ -309,14 +309,13 @@ def test_load_config_level_ignores_unknown_keys(tmp_path):
 def test_load_config_mixed_valid_and_invalid_levels(tmp_path):
     """Test that an invalid level does not affect valid ones."""
     config = _load(tmp_path, {"levels": [
-        {"width": 10, "height": 10},
-        {"width": 0, "height": -3},
-        {"width": 15, "height": 20},
-    ]})
+        {"width": 0, "height": -3}] + [{"width": 15, "height": 20}] * 9
+    })
 
     sizes = [(_lvl(lv, "width"), _lvl(lv, "height"))
              for lv in config["levels"]]
-    assert sizes == [(10, 10), (DEFAULT_WIDTH, DEFAULT_HEIGHT), (15, 20)]
+    assert sizes == [(DEFAULT_WIDTH, DEFAULT_HEIGHT), (15, 20), (15, 20), (15, 20), (15, 20),
+                     (15, 20), (15, 20), (15, 20), (15, 20), (15, 20)]
 
 
 # ---------- everything wrong at once ----------
