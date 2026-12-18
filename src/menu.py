@@ -58,7 +58,6 @@ class Menu:
             pygame.font.init()
         self.filename = highscore_filename
         self.scores_parser = ScoresParser(self.filename)
-        self.scores: dict[str, int] = self.scores_parser.load_scores().dict()
         self.window_width = WINDOW_PX
         self.window_height = WINDOW_PX
         self.screen: pygame.Surface
@@ -66,7 +65,16 @@ class Menu:
             (self.window_width, self.window_height))
 
         self.page = pygame.Surface((self.window_width, self.window_height))
-        self.refresh()
+
+    @property
+    def scores(self) -> dict[str, int]:
+        """Return the current scores dictionary."""
+        scores = self.scores_parser.load_scores()
+        if scores is None:
+            scores = dict()
+        else:
+            scores = scores.model_dump()
+        return scores
 
     @staticmethod
     def _font(size: int) -> pygame.font.Font:
@@ -74,13 +82,12 @@ class Menu:
 
     def refresh(self) -> None:
         """Reload the scores from the file and redraw the page."""
-        self.scores = self.scores_parser.load_scores().dict()
         self._build_page()
 
     def handle_event(self, event: pygame.event.Event) -> str | None:
         """Return "start" on SPACE, "quit" on window close, else None."""
         if event.type == pygame.QUIT or (
-            event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
+                event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE):
             return "quit"
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
             return "start"
@@ -146,8 +153,10 @@ class Menu:
         num_lines = len(INSTRUCTIONS)
         top = panel.top
         for enum, line in enumerate(INSTRUCTIONS):
-            message = self._font(int(self.window_height * 0.02)).render(line, True, TEXT_COLOR)
-            side = panel.left + int(panel.width * 0.01) if enum < num_lines // 2 else panel.centerx
+            message = self._font(int(self.window_height * 0.02)).render(
+                line, True, TEXT_COLOR)
+            side = panel.left + int(panel.width * 0.01) \
+                if enum < num_lines // 2 else panel.centerx
             self.page.blit(message, message.get_rect(
                 midleft=(side,
                         panel.top + int(panel.height * 0.2))))
@@ -163,10 +172,11 @@ class Menu:
         rank_x = panel.left + int(panel.width * 0.13)
         name_x = panel.left + int(panel.width * 0.28)
         score_x = panel.right - int(panel.width * 0.08)
+        scores = self.scores
 
         for i in range(MAX_SCORES):
             cy = int(top + (i + 0.5) * row_h)
-            filled = i < len(self.scores)
+            filled = i < len(scores)
             if filled:
                 color = MEDALS[i] if i < len(MEDALS) else TEXT_COLOR
                 pygame.draw.circle(self.page, color, (bullet_x, cy), 7)
@@ -177,7 +187,7 @@ class Menu:
             rank = font.render(f"{i + 1}.", True, color)
             self.page.blit(rank, rank.get_rect(midleft=(rank_x, cy)))
             if filled:
-                name, value = list(self.scores.items())[i]
+                name, value = list(scores.items())[i]
                 label = font.render(name, True, color)
                 number = font.render(str(value), True, color)
                 self.page.blit(label, label.get_rect(midleft=(name_x, cy)))

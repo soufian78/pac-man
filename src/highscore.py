@@ -85,9 +85,9 @@ class ScoresParser:
 
     def __init__(self, filename: str = "highscores.json") -> None:
         self.filename = filename
-        self.scores: HighScores = self.load_scores()
+        self.scores: HighScores | None = self.load_scores()
 
-    def load_scores(self) -> HighScores:
+    def load_scores(self) -> HighScores | None:
         """
         Load scores from the JSON file. A missing file means no scores yet.
         An unreadable or invalid file prints a warning and gives an empty
@@ -118,7 +118,7 @@ class ScoresParser:
                   f"{error.errors()[0]['msg']}")
         except (OSError, ValueError) as error:  # I/O error, bad encoding
             print(f"Cannot read {self.filename}: {error}")
-        return HighScores()
+        return None
 
     def check_name(self, name: str) -> bool:
         """
@@ -137,13 +137,19 @@ class ScoresParser:
 
         When the 10 slots are full, the new score replaces the lowest one
         if it is strictly higher, otherwise it is rejected.
+
+        if current format is invalid, new entries are rejected and the file is
+        not overwritten.
         """
         name = name.strip()
+        self.scores = self.load_scores()  # reload in case of external changes
         if not self.check_name(name):
             return False, f"Invalid name. {NAME_RULES}"
         if not HighScores.is_valid_score(score):
             return False, (f"Invalid score. Must be an integer between 0 "
-                        f"and {MAX_SCORE}.")
+                           f"and {MAX_SCORE}.")
+        if self.scores is None:
+            return False, "Current scores are invalid. Cannot add new score."
 
         scores = dict(self.scores.model_extra or {})
         if name in scores:
