@@ -4,16 +4,19 @@ install:
 		echo "Creating virtual environment (.venv)..."; \
 		python3 -m venv .venv; \
 	fi
-	@if ls mazegenerator/mazegenerator*.whl 1> /dev/null 2>&1; then \
+	@if ls mazegenerator-00001/mazegenerator*.whl 1> /dev/null 2>&1; then \
 		echo "Found maze generator wheel. Installing package..."; \
-		.venv/bin/pip install mazegenerator/*.whl; \
+		.venv/bin/pip install mazegenerator-00001/*.whl; \
 	else \
-		echo "Error: No maze generator .whl file found inside mazegenerator/"; \
-		echo "Please place your assigned .whl file in the mazegenerator/ directory before running 'make install'."; \
+		echo "Error: No maze generator .whl file found inside mazegenerator-00001/"; \
+		echo "Please place your assigned .whl file in the mazegenerator-00001/ directory before running 'make install'."; \
 		exit 1; \
 	fi
 	# install other dependencies
 	.venv/bin/pip install -r requirements.txt
+
+run:
+	.venv/bin/python3 main.py config.json
 
 clean:
 	rm -rf .venv
