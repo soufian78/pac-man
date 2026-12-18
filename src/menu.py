@@ -41,6 +41,7 @@ INSTRUCTIONS: list[str] = [
     "Ghosts get faster each level",
 ]
 
+
 class Menu:
     """
     Main menu: large yellow title, the 10 best high scores read from
@@ -122,8 +123,8 @@ class Menu:
                                                 int(h * 0.13))))
 
         scores_panel = pygame.Rect(0, int(h * 0.2),
-                            int(self.window_width * 0.4),
-                            int(h * 0.35))
+                                   int(self.window_width * 0.4),
+                                   int(h * 0.35))
         scores_panel.centerx = self.window_width // 2
         pygame.draw.rect(page, BACKGROUND, scores_panel)
         pygame.draw.rect(page, BLOCK_COLOR, scores_panel, width=3)
@@ -135,8 +136,8 @@ class Menu:
                     scores_panel.top + int(scores_panel.height * 0.08))))
 
         instructions_panel = pygame.Rect(0, int(h * 0.6),
-                                        int(self.window_width * 0.9),
-                                        int(h * 0.3))
+                                         int(self.window_width * 0.9),
+                                         int(h * 0.3))
         instructions_panel.centerx = self.window_width // 2
         pygame.draw.rect(page, BLOCK_COLOR, instructions_panel, width=3)
 
@@ -158,8 +159,7 @@ class Menu:
             side = panel.left + int(panel.width * 0.01) \
                 if enum < num_lines // 2 else panel.centerx
             self.page.blit(message, message.get_rect(
-                midleft=(side,
-                        panel.top + int(panel.height * 0.2))))
+                midleft=(side, panel.top + int(panel.height * 0.2))))
             panel.top += int(panel.height * 0.07)
             if enum == num_lines // 2 - 1:
                 panel.top = top
