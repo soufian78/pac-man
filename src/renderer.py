@@ -1,7 +1,7 @@
 """Pygame renderer for the Pac-Man game."""
 
 from __future__ import annotations
-
+from collections.abc import Callable
 import math
 from typing import TYPE_CHECKING
 
@@ -322,7 +322,10 @@ class Renderer:
         pygame.draw.rect(self.screen, HUD_BG, rect.inflate(30, 16))
         self.screen.blit(label, rect)
     def render(self, remain_time: int | None = None, state: str = "playing",
-           name: str = "", message: str = "", toast:str="") -> None:
+           name: str = "", message: str = "", cheat: str = "",
+           toast: str = "",
+           overlay: Callable[[], None] | None = None) -> None:
+
         """Draw one full frame. Pass remain_time to update the timer."""
         if remain_time is not None:
             self.remain_time = remain_time
@@ -336,6 +339,8 @@ class Renderer:
         self._draw_toast(toast)
 
         self._draw_overlay(state, name, message)
+        if overlay is not None:
+            overlay()
         pygame.display.flip()
 
 
