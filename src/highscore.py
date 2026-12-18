@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from typing import Any
+import os
 
 from pydantic import BaseModel, ConfigDict, ValidationError, model_validator
 
@@ -85,7 +86,18 @@ class ScoresParser:
 
     def __init__(self, filename: str = "highscores.json") -> None:
         self.filename = filename
+        self._warned_mtime: float | None = None
         self.scores: HighScores | None = self.load_scores()
+
+    def _warn(self, message: str) -> None:
+        """Print a warning once per version of the file."""
+        try:
+            mtime: float | None = os.path.getmtime(self.filename)
+        except OSError:
+            mtime = None
+        if mtime != self._warned_mtime:
+            self._warned_mtime = mtime
+            print(message)
 
     def load_scores(self) -> HighScores | None:
         """
@@ -97,12 +109,13 @@ class ScoresParser:
             with open(self.filename, "r", encoding="utf-8") as f:
                 raw_scores = json.load(f)
             if not isinstance(raw_scores, dict):
-                print(f"Error: {self.filename} must contain a JSON object.")
+                self._warn(
+                    f"Error: {self.filename} must contain a JSON object.")
                 return HighScores()
             if len(raw_scores) > MAX_SCORES:
-                print(f"Warning: {self.filename} contains more than "
-                      f"{MAX_SCORES} scores. Only the top {MAX_SCORES} will "
-                      "be kept.")
+                self._warn(f"Warning: {self.filename} contains more than "
+                           f"{MAX_SCORES} scores. Only the top {MAX_SCORES}"
+                           " will be kept.")
                 sorted_scores = dict(sorted(raw_scores.items(),
                                             key=lambda e: e[1], reverse=True))
                 top_10 = dict(list(sorted_scores.items())[:MAX_SCORES])
@@ -110,14 +123,15 @@ class ScoresParser:
             else:
                 return HighScores(**raw_scores)
         except FileNotFoundError:
+            self._warn(f"Warning: {self.filename} not found.")
             return HighScores()
         except json.JSONDecodeError:
-            print(f"Error decoding JSON from {self.filename}.")
+            self._warn(f"Error decoding JSON from {self.filename}.")
         except ValidationError as error:
-            print(f"Invalid scores in {self.filename}: "
-                  f"{error.errors()[0]['msg']}")
+            self._warn(f"Invalid scores in {self.filename}: "
+                       f"{error.errors()[0]['msg']}")
         except (OSError, ValueError) as error:  # I/O error, bad encoding
-            print(f"Cannot read {self.filename}: {error}")
+            self._warn(f"Cannot read {self.filename}: {error}")
         return None
 
     def check_name(self, name: str) -> bool:
@@ -181,22 +195,3 @@ class ScoresParser:
         with open(self.filename, "w", encoding="utf-8") as f:
             json.dump(scores.model_dump(), f, indent=2)
 
-
-def main() -> None:
-    """Test the HighScores model and ScoresParser."""
-    parser = ScoresParser()
-    print("Current scores:", parser.scores.model_extra)
-    name = input("Enter a name: ")
-    score_str = input("Enter a score: ")
-    try:
-        score = int(score_str)
-    except ValueError:
-        print("Invalid score. Must be an integer.")
-        return
-    success, message = parser.add_score(name, score)
-    print(message)
-    print("Updated scores:", parser.scores.model_extra)
-
-
-if __name__ == "__main__":
-    main()
