@@ -104,14 +104,15 @@ class Renderer:
         self.rows = len(grid)
         self.cols = len(grid[0])
         fit = min((self.window_width - 5) // self.cols,
-                (self.window_height - HUD_HEIGHT - 5) // self.rows)
+                  (self.window_height - HUD_HEIGHT - 5) // self.rows)
         self.cell_size = max(8, min(self.base_cell_size, fit))
         maze_w = self.cols * self.cell_size + max(1, self.cell_size // 10)
         maze_h = self.rows * self.cell_size + max(1, self.cell_size // 10)
         self.offset_x = (self.window_width - maze_w) // 2
         self.offset_y = (self.window_height - maze_h - HUD_HEIGHT) // 2
 
-        if maze_w > self.window_width or maze_h > self.window_height - HUD_HEIGHT:
+        if (maze_w > self.window_width
+                or maze_h > self.window_height - HUD_HEIGHT):
             raise ValueError("maze too large for the window")
         self.maze_surface = self._build_maze_surface(maze_w, maze_h)
 
@@ -269,12 +270,12 @@ class Renderer:
             self.screen.blit(label, rect)
 
     def _draw_overlay(self, state: str, name: str = "",
-                  message: str = "") -> None:
+                      message: str = "") -> None:
         """Dim the screen and show the end screen with the name prompt."""
         if state == "playing":
             return
         veil = pygame.Surface((self.window_width, self.window_height),
-                            pygame.SRCALPHA)
+                              pygame.SRCALPHA)
         veil.fill((0, 0, 0, 170))
         self.screen.blit(veil, (0, 0))
         cx, cy = self.window_width // 2, self.window_height // 2
@@ -289,10 +290,10 @@ class Renderer:
             lines = [
                 (title, -90),
                 (self.font.render(f"Final score: {self.player.score}", True,
-                                TEXT_COLOR), -10),
+                                  TEXT_COLOR), -10),
                 (self.font.render(f"Name: {name}_", True, PACMAN_COLOR), 35),
                 (self.font.render("ENTER: save    ESC: skip", True,
-                                TEXT_COLOR), 80),
+                                  TEXT_COLOR), 80),
             ]
         elif state == "paused":
             title = self.big_font.render("PAUSED", True, PACMAN_COLOR)
@@ -310,8 +311,7 @@ class Renderer:
                      125 + 30 * enum))
         for surface, dy in lines:
             self.screen.blit(surface,
-                                surface.get_rect(center=(cx, cy + dy)))
-
+                             surface.get_rect(center=(cx, cy + dy)))
 
     def _draw_toast(self, text: str) -> None:
         """Show a short message near the top of the maze (cheat feedback)."""
@@ -322,7 +322,7 @@ class Renderer:
         pygame.draw.rect(self.screen, HUD_BG, rect.inflate(30, 16))
         self.screen.blit(label, rect)
     def render(self, remain_time: int | None = None, state: str = "playing",
-           name: str = "", message: str = "", toast:str="") -> None:
+               name: str = "", message: str = "", toast: str = "") -> None:
         """Draw one full frame. Pass remain_time to update the timer."""
         if remain_time is not None:
             self.remain_time = remain_time
@@ -337,7 +337,6 @@ class Renderer:
 
         self._draw_overlay(state, name, message)
         pygame.display.flip()
-
 
 
 def main() -> None:

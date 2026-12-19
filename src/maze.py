@@ -4,11 +4,14 @@ from collections import deque
 
 ALL_WALLS = 15  # fully closed cell (the "42" block)
 
+
 def _nearest(target: tuple[int, int],
              pool: Iterable[tuple[int, int]]) -> tuple[int, int]:
     """Return the cell of pool closest to target (Manhattan distance)."""
     return min(pool, key=lambda c: abs(c[0] - target[0])
                + abs(c[1] - target[1]))
+
+
 class Maze:
     """Represent a game maze."""
 
@@ -32,6 +35,7 @@ class Maze:
                     seen.add(nxt)
                     queue.append(nxt)
         return seen
+
     def _generate_grid(self) -> Any:
         """
          -> list[list[int]]
@@ -85,6 +89,7 @@ class Maze:
             return bool(cell & 8)
 
         return False
+
     def walkable_cells(self) -> list[tuple[int, int]]:
         """Every cell that is not a fully closed block."""
         return [(x, y)
@@ -97,7 +102,7 @@ def main() -> None:
     """Test the Maze class."""
     # maze = MazeGenerator(
     #             (10, 10), seed=42)
-    maze = Maze(seed=42, width=10, height=10)
+    Maze(seed=42, width=10, height=10)
     # print("Maze grid:")
     # for row in maze.grid:
     #     print(row)
@@ -108,6 +113,7 @@ def main() -> None:
     #     print(f"Shortest path from {start} to {end}: {path}")
     # else:
     #     print(f"No path found from {start} to {end}.")
+
 
 if __name__ == "__main__":
     main()
