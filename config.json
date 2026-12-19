@@ -3,17 +3,49 @@
     "highscore_filename": "highscores.json",
     "levels": [
         {
-            "width": 12,
-            "height": 12
+            "width": 28,
+            "height": 31
         },
         {
-            "width": 5,
-            "height": 5
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
+        },
+        {
+            "width": 28,
+            "height": 31
         }
     ],
 
-    "lives": 10,
-    "pacgum": 10,
+    "lives": 3,
+    "pacgum": 42,
     "points_per_pacgum": 10,
     "points_per_super_pacgum": 50,
     "points_per_ghost": 400,

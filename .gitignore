@@ -3,11 +3,12 @@ src/__pycache__/
 *.py[cod]
 .venv/
 .ven/
-<<<<<<< HEAD
+.pytest_cache/
 .mypy_cache/
 
-mazegenerator/*
-tests/*
+mazegenerator-00001/*
+tests/
 
-=======
+build/
+dist/
 

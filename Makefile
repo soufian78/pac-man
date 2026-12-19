@@ -1,5 +1,6 @@
 name = pac-man.py
 config_file = ./config.json
+src_dir = ./src
 
 
 install:
@@ -26,11 +27,13 @@ debug:
 
 clean:
 	rm -rf .venv
+	rm -rf .pytest_cache
 	rm -f *.pyc
 	rm -rf __pycache__/
 	rm -rf .mypy_cache/
 	rm -rf ${src_dir}/__pycache__/
 	rm -rf ${src_dir}/.mypy_cache/
+	rm -rf build
 
 lint:
 	python3 -m flake8 .
@@ -41,4 +44,12 @@ lint-strict:
 	python3 -m flake8 .
 	python3 -m mypy . --strict
 
-.PHONY: install run debug clean lint lint-strict
+package:
+	.venv/bin/python3 -m pip install pyinstaller
+	.venv/bin/pyinstaller pac-man.spec
+	cp pac-man.sh dist/pac-man/pac-man.sh
+	cp config.json dist/pac-man/config.json
+	cp PLAYER_README.txt dist/pac-man/README.txt
+
+
+.PHONY: install run debug clean lint lint-strict package
