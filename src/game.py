@@ -69,16 +69,6 @@ class Game:
         self.ghosts = [
             Ghost(x, y, name) for (x, y), name in zip(spawns, ghost_names)
         ]
-        reserved = {self.player_start, *(g.start for g in self.ghosts)}
-        open_cells = sorted(c for c in cells if c not in reserved)
-
-        # One power pellet near each corner of the maze.
-        w, h = self.maze.width - 1, self.maze.height - 1
-        corners = [(0, 0), (w, 0), (0, h), (w, h)]
-        power = {
-            min(open_cells, key=lambda c: abs(c[0] - cx) + abs(c[1] - cy))
-            for cx, cy in corners
-        }
 
         self.power_mode = False
         self.power_mode_duration = 8000  # 8 seconds
@@ -126,7 +116,7 @@ class Game:
         else:
             elapsed = pygame.time.get_ticks() - self.start_time \
                   - self.paused_time
-        return max(0, (self.time_limit - elapsed) // 1000)
+        return max(0, (self.time_limit - int(elapsed)) // 1000)
 
     def resolve_player_tile(self) -> None:
         for item in self.collectibles:
@@ -481,8 +471,3 @@ class Game:
                 self.clock.tick(60)
         finally:
             pygame.quit()
-
-
-if __name__ == "__main__":
-    game = Game()
-    game.run()
