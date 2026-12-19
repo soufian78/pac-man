@@ -4,5 +4,8 @@ exclude =
     venv,
     env,
     __pycache__,
-    .git
-max-line-length = 88
+    .git,
+    build,
+    dist,
+    .pytest_cache,
+    tests

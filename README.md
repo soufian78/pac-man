@@ -4,9 +4,11 @@
 
 ## Description
 
-## Instructions
-
 ## General Software Architecture
+
+## Project Management
+
+## Instructions
 
 ## Configuration
 The game reads its parameters from an external JSON configuration file (config.json). The configuration parser is built to be resilient, flexible, and fully compliant with game specifications.
@@ -76,7 +78,9 @@ If `levels` is missing, is not a list, or is empty, the 10 default levels are us
 Prints a warning for each invalid key and runs with `lives = 3`, `level_max_time = 90` and the 10 default levels.
 
 
-## Maze Generation Implementation
+## Maze Generation
+
+## Implementation
 
 ## Highscore
 
