@@ -20,6 +20,7 @@ class ConfigLoader:
         get_config() -> Config: Parse the file and return a validated
             Config object.
     """
+
     def __init__(self, file_path: str):
         self.file_path = file_path
 

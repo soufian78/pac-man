@@ -72,7 +72,7 @@ class Config(BaseModel):
     highscore_filename: str = Field(default="highscores.json", min_length=1,
                                     max_length=MAX_FILENAME_LENGTH)
     levels: list[Level] = Field(default_factory=default_levels,
-                            min_length=10, max_length=MAX_LEVELS)
+                                min_length=10, max_length=MAX_LEVELS)
     lives: int = Field(default=3, ge=1, le=MAX_LIVES)
     pacgum: int = Field(default=42, ge=0, le=MAX_PACGUM)
     points_per_pacgum: int = Field(default=10, ge=0, le=MAX_POINTS)

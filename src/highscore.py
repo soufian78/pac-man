@@ -194,4 +194,3 @@ class ScoresParser:
         """Write the scores to the JSON file."""
         with open(self.filename, "w", encoding="utf-8") as f:
             json.dump(scores.model_dump(), f, indent=2)
-

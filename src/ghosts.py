@@ -1,4 +1,13 @@
+from __future__ import annotations
+
 from collections import deque
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from .maze import Maze
+    from .player import Player
+
+
 class Ghost:
     """Represent a ghost."""
 
@@ -7,8 +16,7 @@ class Ghost:
         self.y = y
         self.edible = False
         self.name = name
-        
-        
+
         self.start = (x, y)
         self.last_move = 0
         self.flashing = False
@@ -32,7 +40,7 @@ class Ghost:
         self.x += dx
         self.y += dy
 
-    def get_valid_moves(self, maze) -> list[tuple[int, int]]:
+    def get_valid_moves(self, maze: Maze) -> list[tuple[int, int]]:
         """Return possible movements that do not cross walls."""
 
         directions = [
@@ -51,11 +59,8 @@ class Ghost:
 
         return valid_moves
 
-
-
-
-
-    def find_path(self, target, maze):
+    def find_path(self, target: tuple[int, int],
+                  maze: Maze) -> list[tuple[int, int]]:
         """Find the shortest path toward a target using BFS."""
 
         start = (self.x, self.y)
@@ -63,7 +68,7 @@ class Ghost:
 
         queue = deque([start])
         visited = {start}
-        parents = {start: None}
+        parents: dict[tuple[int, int], tuple[int, int] | None] = {start: None}
 
         directions = [
             (0, -1),
@@ -105,16 +110,14 @@ class Ghost:
 
         while current != start:
             path.append(current)
-            current = parents[current]
+            current = cast(tuple[int, int], parents[current])
 
         path.reverse()
 
         return path
 
-
-
-
-    def chase(self, player, maze, ghosts=None) -> None:
+    def chase(self, player: Player, maze: Maze,
+              ghosts: list[Ghost] | None = None) -> None:
         """Move one step toward the ghost's personality target."""
 
         if self.edible:
@@ -136,20 +139,23 @@ class Ghost:
         dy = next_y - self.y
 
         self.move(dx, dy)
-    def _distances_from(self, origin: tuple[int, int], maze) -> dict:
-            """BFS distance (in steps) from origin to every reachable cell."""
-            dist = {origin: 0}
-            queue = deque([origin])
-            while queue:
-                x, y = queue.popleft()
-                for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
-                    nxt = (x + dx, y + dy)
-                    if nxt not in dist and not maze.is_wall(x, y, dx, dy):
-                        dist[nxt] = dist[(x, y)] + 1
-                        queue.append(nxt)
-            return dist
-    def escape(self, player, maze) -> None:
-        """Move to the neighboring cell that is farthest from Pac-Man by path."""
+
+    def _distances_from(self, origin: tuple[int, int],
+                        maze: Maze) -> dict[tuple[int, int], int]:
+        """BFS distance (in steps) from origin to every reachable cell."""
+        dist = {origin: 0}
+        queue = deque([origin])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                nxt = (x + dx, y + dy)
+                if nxt not in dist and not maze.is_wall(x, y, dx, dy):
+                    dist[nxt] = dist[(x, y)] + 1
+                    queue.append(nxt)
+        return dist
+
+    def escape(self, player: Player, maze: Maze) -> None:
+        """Step to the neighboring cell farthest from Pac-Man by path."""
         dist = self._distances_from((player.x, player.y), maze)
         best_move = None
         best = dist.get((self.x, self.y), 0)
@@ -160,9 +166,8 @@ class Ghost:
         if best_move is not None:
             self.move(*best_move)
 
-
-
-    def get_target(self, player, ghosts, maze):
+    def get_target(self, player: Player, ghosts: list[Ghost],
+                   maze: Maze) -> tuple[int, int]:
         """Calculate the target position for each ghost."""
 
         dx, dy = player.direction
@@ -219,8 +224,3 @@ class Ghost:
 
         # Unknown ghosts behave like Blinky.
         return (player.x, player.y)
-    
-            
-   
-
-

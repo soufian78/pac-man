@@ -70,11 +70,12 @@ class Menu:
     @property
     def scores(self) -> dict[str, int]:
         """Return the current scores dictionary."""
-        scores = self.scores_parser.load_scores()
-        if scores is None:
+        loaded = self.scores_parser.load_scores()
+        scores: dict[str, int]
+        if loaded is None:
             scores = dict()
         else:
-            scores = scores.model_dump()
+            scores = loaded.model_dump()
         return scores
 
     @staticmethod
