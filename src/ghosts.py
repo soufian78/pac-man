@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from collections import deque
 from typing import TYPE_CHECKING, cast
 
@@ -154,17 +155,48 @@ class Ghost:
                     queue.append(nxt)
         return dist
 
+    def _bfs(self, origin: tuple[int, int], maze: Maze) -> tuple[
+            dict[tuple[int, int], int], dict[tuple[int, int],
+                                             tuple[int, int]]]:
+        """Return (distance, parent) for every cell reachable from origin."""
+        dist = {origin: 0}
+        parent: dict[tuple[int, int], tuple[int, int]] = {}
+        queue = deque([origin])
+        while queue:
+            x, y = queue.popleft()
+            for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                nxt = (x + dx, y + dy)
+                if nxt not in dist and not maze.is_wall(x, y, dx, dy):
+                    dist[nxt] = dist[(x, y)] + 1
+                    parent[nxt] = (x, y)
+                    queue.append(nxt)
+        return dist, parent
+
     def escape(self, player: Player, maze: Maze) -> None:
-        """Step to the neighboring cell farthest from Pac-Man by path."""
-        dist = self._distances_from((player.x, player.y), maze)
-        best_move = None
-        best = dist.get((self.x, self.y), 0)
-        for dx, dy in self.get_valid_moves(maze):
-            d = dist.get((self.x + dx, self.y + dy), 0)
-            if d > best:
-                best, best_move = d, (dx, dy)
-        if best_move is not None:
-            self.move(*best_move)
+        """Flee toward the safest reachable cell instead of standing still."""
+        here = (self.x, self.y)
+        threat, _ = self._bfs((player.x, player.y), maze)
+        mine, parent = self._bfs(here, maze)
+
+        # Cells this ghost reaches strictly before Pac-Man (fallback: all).
+        safe = [c for c in mine if mine[c] < threat.get(c, 0)] or list(mine)
+        goal = max(safe, key=lambda c: (threat.get(c, 0), -mine[c]))
+
+        if goal == here:
+            # Already at the best spot: wander without moving closer.
+            options = [
+                (dx, dy) for dx, dy in self.get_valid_moves(maze)
+                if threat.get((self.x + dx, self.y + dy), 0)
+                >= threat.get(here, 0)
+            ]
+            if options:
+                self.move(*random.choice(options))
+            return
+
+        step = goal
+        while parent[step] != here:
+            step = parent[step]
+        self.move(step[0] - self.x, step[1] - self.y)
 
     def get_target(self, player: Player, ghosts: list[Ghost],
                    maze: Maze) -> tuple[int, int]:
