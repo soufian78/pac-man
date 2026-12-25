@@ -10,6 +10,7 @@ import pygame
 from .renderer import (
     BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
 from .highscore import ScoresParser
+from .graphics import Grfx
 
 TITLE = "PAC-MAN"
 MAX_SCORES = 10
@@ -127,8 +128,10 @@ class Menu:
                                    int(self.window_width * 0.4),
                                    int(h * 0.35))
         scores_panel.centerx = self.window_width // 2
-        pygame.draw.rect(page, BACKGROUND, scores_panel)
-        pygame.draw.rect(page, BLOCK_COLOR, scores_panel, width=3)
+        # Grfx.draw_rect(page, BACKGROUND, scores_panel.bottomleft,
+        #                scores_panel.width, scores_panel.height)
+        # Grfx.draw_rect(page, BLOCK_COLOR, scores_panel.bottomleft,
+        #                3, scores_panel.height)
 
         heading = self._font(int(h * 0.04)).render("HIGH SCORES", True,
                                                    TEXT_COLOR)
@@ -140,7 +143,8 @@ class Menu:
                                          int(self.window_width * 0.9),
                                          int(h * 0.3))
         instructions_panel.centerx = self.window_width // 2
-        pygame.draw.rect(page, BLOCK_COLOR, instructions_panel, width=3)
+        # Grfx.draw_rect(page, BLOCK_COLOR, instructions_panel.bottomleft,
+        #                3, instructions_panel.height)
 
         self._draw_score_rows(scores_panel)
         self._draw_instructions(instructions_panel)
@@ -180,10 +184,10 @@ class Menu:
             filled = i < len(scores)
             if filled:
                 color = MEDALS[i] if i < len(MEDALS) else TEXT_COLOR
-                pygame.draw.circle(self.page, color, (bullet_x, cy), 7)
+                Grfx.draw_circle(self.page, color, (bullet_x, cy), 7)
             else:
                 color = EMPTY_COLOR
-                pygame.draw.circle(self.page, color, (bullet_x, cy), 7, 2)
+                Grfx.draw_circle(self.page, color, (bullet_x, cy), 7)
 
             rank = font.render(f"{i + 1}.", True, color)
             self.page.blit(rank, rank.get_rect(midleft=(rank_x, cy)))

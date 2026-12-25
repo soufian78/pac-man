@@ -6,6 +6,7 @@ import math
 from typing import TYPE_CHECKING
 
 import pygame
+from .graphics import Grfx
 
 if TYPE_CHECKING:
     from .collectibles import Collectible
@@ -148,7 +149,6 @@ class Renderer:
         surface = pygame.Surface((width, height))
         surface.fill(BACKGROUND)
         cs = self.cell_size
-        thickness = max(1, cs // 10)
 
         for row, line in enumerate(self.grid):
             for col, value in enumerate(line):
@@ -156,24 +156,24 @@ class Renderer:
 
                 if value == ALL_WALLS:
                     rect = pygame.Rect(px, py, cs, cs)
-                    pygame.draw.rect(surface, BLOCK_COLOR, rect)
-                    pygame.draw.rect(surface, BLOCK_BORDER, rect, thickness)
+                    Grfx.draw_rect(surface, BLOCK_COLOR, (px, py), rect.width,
+                                   rect.height)
+                    Grfx.draw_rect(surface, BLOCK_BORDER, (px, py), rect.width,
+                                   rect.height)
                     continue
 
                 if value & NORTH:
-                    pygame.draw.line(surface, WALL_COLOR,
-                                     (px, py), (px + cs, py), thickness)
+                    Grfx.draw_line(surface, WALL_COLOR,
+                                   (px, py), (px + cs, py))
                 if value & EAST:
-                    pygame.draw.line(surface, WALL_COLOR,
-                                     (px + cs, py), (px + cs, py + cs),
-                                     thickness)
+                    Grfx.draw_line(surface, WALL_COLOR,
+                                   (px + cs, py), (px + cs, py + cs))
                 if value & SOUTH:
-                    pygame.draw.line(surface, WALL_COLOR,
-                                     (px, py + cs), (px + cs, py + cs),
-                                     thickness)
+                    Grfx.draw_line(surface, WALL_COLOR,
+                                   (px, py + cs), (px + cs, py + cs))
                 if value & WEST:
-                    pygame.draw.line(surface, WALL_COLOR,
-                                     (px, py), (px, py + cs), thickness)
+                    Grfx.draw_line(surface, WALL_COLOR,
+                                   (px, py), (px, py + cs))
         return surface
 
     # ------------------------------------------------------------ entities
@@ -184,8 +184,8 @@ class Renderer:
             if item.collected:
                 continue
             radius = max(3, cs // 3) if item.is_power else max(1, cs // 10)
-            pygame.draw.circle(self.screen, DOT_COLOR,
-                               self._center(item.x, item.y), radius)
+            Grfx.draw_circle(self.screen, DOT_COLOR,
+                             self._center(item.x, item.y), radius)
 
     def _draw_player(self) -> None:
         """Pac-Man: a disc whose mouth opens toward its direction."""
@@ -205,7 +205,7 @@ class Renderer:
             angle = start + (end - start) * i / steps
             points.append((cx + radius * math.cos(angle),
                            cy + radius * math.sin(angle)))
-        pygame.draw.polygon(self.screen, PACMAN_COLOR, points)
+        Grfx.draw_polygon(self.screen, PACMAN_COLOR, points)
 
     def _draw_ghost(self, ghost: Ghost, index: int) -> None:
         cx, cy = self._center(ghost.x, ghost.y)
@@ -225,20 +225,20 @@ class Renderer:
                  (cx + r * 2 / 3, cy + r * 0.7), (cx + r / 3, cy + r),
                  (cx, cy + r * 0.7), (cx - r / 3, cy + r),
                  (cx - r * 2 / 3, cy + r * 0.7), (cx - r, cy + r)]
-        pygame.draw.polygon(self.screen, color, skirt)
-        pygame.draw.circle(self.screen, color, (cx, cy), int(r))
+        Grfx.draw_polygon(self.screen, color, skirt)
+        Grfx.draw_circle(self.screen, color, (cx, cy), int(r))
 
         # eyes
         eye_r = max(2, int(r * 0.3))
         for sign in (-1, 1):
             eye = (int(cx + sign * r * 0.4), int(cy - r * 0.1))
             if ghost.edible:
-                pygame.draw.circle(self.screen, TEXT_COLOR, eye,
-                                   max(1, eye_r // 2))
+                Grfx.draw_circle(self.screen, TEXT_COLOR, eye,
+                                 max(1, eye_r // 2))
             else:
-                pygame.draw.circle(self.screen, TEXT_COLOR, eye, eye_r)
-                pygame.draw.circle(self.screen, EDIBLE_COLOR, eye,
-                                   max(1, eye_r // 2))
+                Grfx.draw_circle(self.screen, TEXT_COLOR, eye, eye_r)
+                Grfx.draw_circle(self.screen, EDIBLE_COLOR, eye,
+                                 max(1, eye_r // 2))
 
     def _draw_ghosts(self) -> None:
         """Draw every ghost that is currently alive."""
@@ -250,9 +250,12 @@ class Renderer:
     # ------------------------------------------------------------ HUD
 
     def _draw_hud(self) -> None:
-        pygame.draw.rect(self.screen, HUD_BG,
-                         (0, self.window_height - HUD_HEIGHT,
-                          self.window_width, HUD_HEIGHT))
+        # Grfx.draw_rect(self.screen, HUD_BG,
+        #                  (self.window_height - HUD_HEIGHT,
+        #                   self.window_width, HUD_HEIGHT))
+        Grfx.draw_rect(self.screen, HUD_BG,
+                       (0, self.window_height - HUD_HEIGHT),
+                       self.window_width, HUD_HEIGHT)
 
         items = [
             (f"Score: {self.player.score}", TEXT_COLOR),
@@ -319,7 +322,8 @@ class Renderer:
             return
         label = self.font.render(text, True, PACMAN_COLOR)
         rect = label.get_rect(center=(self.window_width // 2, 70))
-        pygame.draw.rect(self.screen, HUD_BG, rect.inflate(30, 16))
+        Grfx.draw_rect(self.screen, HUD_BG, rect.inflate(30, 16).bottomleft,
+                       rect.width + 30, rect.height + 16)
         self.screen.blit(label, rect)
     def render(self, remain_time: int | None = None, state: str = "playing",
                name: str = "", message: str = "", toast: str = "") -> None:
