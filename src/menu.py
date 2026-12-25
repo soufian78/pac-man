@@ -8,13 +8,9 @@ Simple static main menu:
 from __future__ import annotations
 import pygame
 from .renderer import (
-    BACKGROUND, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
+    BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
 from .highscore import ScoresParser
 from .graphics import Grfx
-import time
-
-FPS = 60
-frame_duration = 1 / FPS
 
 TITLE = "PAC-MAN"
 MAX_SCORES = 10
@@ -108,8 +104,8 @@ class Menu:
 
     def run(self) -> bool:
         """Show the menu until SPACE (True) or window close (False)."""
+        clock = pygame.time.Clock()
         while True:
-            start = time.perf_counter()
             for event in pygame.event.get():
                 action = self.handle_event(event)
                 if action == "start":
@@ -117,8 +113,7 @@ class Menu:
                 if action == "quit":
                     return False
             self.draw()
-            elapsed = time.perf_counter() - start
-            time.sleep(max(0, frame_duration - elapsed))
+            clock.tick(FPS)
 
     def _build_page(self) -> None:
         """Draw the whole (static) page once."""

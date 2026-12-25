@@ -19,14 +19,14 @@ class Ghost:
         self.name = name
 
         self.start = (x, y)
-        self.last_move: float = 0
+        self.last_move = 0
         self.flashing = False
         self.frozen = False
         self.toast = ""
         self.toast_until = 0
 
         self.dead = False
-        self.respawn_at: float = 0
+        self.respawn_at = 0
         # Each ghost has its own movement delay (milliseconds).
         speeds = {
             "blinky": 350,

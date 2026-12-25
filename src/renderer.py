@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 from typing import TYPE_CHECKING
-import time
 
 import pygame
 from .graphics import Grfx
@@ -214,7 +213,7 @@ class Renderer:
         if ghost.frozen:
             color = (140, 150, 170)
         elif ghost.edible:
-            if ghost.flashing and (time.perf_counter() // 200) % 2:
+            if ghost.flashing and (pygame.time.get_ticks() // 200) % 2:
                 color = (255, 255, 255)
             else:
                 color = EDIBLE_COLOR
@@ -375,6 +374,7 @@ def main() -> None:
         remain_time=30,
     )
 
+    clock = pygame.time.Clock()
     running = True
     while running:
         for event in pygame.event.get():
@@ -382,6 +382,7 @@ def main() -> None:
                 running = False
 
         renderer.render(remain_time=max(0, renderer.remain_time - 1))
+        clock.tick(1)  # Update once per second
 
     renderer.close()
 
