@@ -1,6 +1,6 @@
 {
 
-    "highscore_filename": "a.out",
+    "highscore_filename": "highscores.json",
     "levels": [
         {
             "width": 28,
