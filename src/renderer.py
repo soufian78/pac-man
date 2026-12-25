@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import time
 from typing import TYPE_CHECKING
 
 import pygame
@@ -85,10 +86,10 @@ class Renderer:
         self.offset_x: int = 0
         self.offset_y: int = 0
         self.screen = screen
-        self.font = pygame.font.SysFont(None, HUD_FONT_SIZE)
-        self.big_font = pygame.font.SysFont(None, 90)
+        self.font = pygame.font.Font(None, HUD_FONT_SIZE)
+        self.big_font = pygame.font.Font(None, 90)
 
-        self.small_font = pygame.font.SysFont(None, 24)
+        self.small_font = pygame.font.Font(None, 24)
 
         self.set_grid(grid)
         pygame.display.set_caption("Pac-Man")
@@ -213,7 +214,8 @@ class Renderer:
         if ghost.frozen:
             color = (140, 150, 170)
         elif ghost.edible:
-            if ghost.flashing and (pygame.time.get_ticks() // 200) % 2:
+            ticks = int(time.perf_counter() * 1000)
+            if ghost.flashing and (ticks // 200) % 2:
                 color = (255, 255, 255)
             else:
                 color = EDIBLE_COLOR
@@ -374,7 +376,6 @@ def main() -> None:
         remain_time=30,
     )
 
-    clock = pygame.time.Clock()
     running = True
     while running:
         for event in pygame.event.get():
@@ -382,7 +383,7 @@ def main() -> None:
                 running = False
 
         renderer.render(remain_time=max(0, renderer.remain_time - 1))
-        clock.tick(1)  # Update once per second
+        time.sleep(1)  # Update once per second
 
     renderer.close()
 

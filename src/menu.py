@@ -6,6 +6,7 @@ Simple static main menu:
 ◦ Exit - Closes the game application."""
 
 from __future__ import annotations
+import time
 import pygame
 from .renderer import (
     BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
@@ -81,7 +82,7 @@ class Menu:
 
     @staticmethod
     def _font(size: int) -> pygame.font.Font:
-        return pygame.font.SysFont("arialblack,impact,arial", size, bold=True)
+        return pygame.font.Font(None, int(size * 1.4))
 
     def refresh(self) -> None:
         """Reload the scores from the file and redraw the page."""
@@ -104,8 +105,8 @@ class Menu:
 
     def run(self) -> bool:
         """Show the menu until SPACE (True) or window close (False)."""
-        clock = pygame.time.Clock()
         while True:
+            frame_start = time.perf_counter()
             for event in pygame.event.get():
                 action = self.handle_event(event)
                 if action == "start":
@@ -113,7 +114,8 @@ class Menu:
                 if action == "quit":
                     return False
             self.draw()
-            clock.tick(FPS)
+            elapsed = time.perf_counter() - frame_start
+            time.sleep(max(0.0, 1 / FPS - elapsed))
 
     def _build_page(self) -> None:
         """Draw the whole (static) page once."""
