@@ -5,9 +5,8 @@ from .ghosts import Ghost
 from .maze import Maze, _nearest
 from .player import Player
 import secrets
-
 import pygame
-
+import time
 from .config_loader import Config
 from .highscore import ScoresParser, MAX_NAME_LEN
 from .renderer import Renderer, WINDOW_PX
@@ -17,6 +16,9 @@ DIRECTIONS = {
     pygame.K_LEFT: (-1, 0), pygame.K_a: (-1, 0),
     pygame.K_RIGHT: (1, 0), pygame.K_d: (1, 0),
 }
+
+FPS = 60
+frame_duration = 1 / FPS
 FAST_DELAY = 60   # player move delay (ms) with the speed cheat
 GHOST_RESPAWN_MS = 5000   # subject: respawn after 5 or 10 seconds
 
@@ -28,7 +30,7 @@ class Game:
     def __init__(self, config: Config) -> None:
         self.config = config
         self.max_levels = len(config.levels)
-        self.time_limit = config.level_max_time * 1000
+        self.time_limit = config.level_max_time
         self.player = Player(1, 1)
         self.player.lives = config.lives
         self.initial_lives = config.lives
@@ -92,7 +94,7 @@ class Game:
             self.player,
             self.collectibles,
             self.ghosts,
-            remain_time=self.time_limit // 1000,
+            remain_time=self.time_limit,
         )
         self.base_player_delay = 150
         self.player_move_delay = self.base_player_delay
@@ -102,21 +104,20 @@ class Game:
         self.player_last_move = 0
         self.next_direction = (0, 0)
 
-        self.clock = pygame.time.Clock()
-        self.start_time = pygame.time.get_ticks()
-        self.start_pause = pygame.time.get_ticks()
+        self.start_time = time.perf_counter()
+        self.start_pause = time.perf_counter()
         self.paused_time = 0
 
     @property
     def remaining_seconds(self) -> int:
         if not self.started:
-            return self.time_limit // 1000
+            return self.time_limit
         if self.state == "paused":
             elapsed = self.start_pause - self.start_time - self.paused_time
         else:
-            elapsed = pygame.time.get_ticks() - self.start_time \
+            elapsed = time.perf_counter() - self.start_time \
                   - self.paused_time
-        return max(0, (self.time_limit - int(elapsed)) // 1000)
+        return max(0, (self.time_limit - int(elapsed)))
 
     def resolve_player_tile(self) -> None:
         for item in self.collectibles:
@@ -135,7 +136,7 @@ class Game:
         if self.state != "playing" or not self.started:
             return
 
-        now = pygame.time.get_ticks()
+        now = time.perf_counter()
         if now - self.player_last_move < self.player_move_delay:
             return
         self.player_last_move = now
@@ -174,7 +175,7 @@ class Game:
 
     def respawn(self) -> None:
         self.player.x, self.player.y = self.player_start
-        now = pygame.time.get_ticks()
+        now = time.perf_counter()
         for ghost in self.ghosts:
             ghost.x, ghost.y = ghost.start
             ghost.edible = False
@@ -194,7 +195,7 @@ class Game:
                 ghost.x, ghost.y = ghost.start
                 ghost.edible = False
                 ghost.dead = True
-                ghost.respawn_at = pygame.time.get_ticks() + GHOST_RESPAWN_MS
+                ghost.respawn_at = time.perf_counter() * 1000 + GHOST_RESPAWN_MS
             else:
                 if self.invincible:
                     continue
@@ -207,7 +208,7 @@ class Game:
         """Make all ghosts edible for a limited time."""
 
         self.power_mode = True
-        self.power_mode_start = pygame.time.get_ticks()
+        self.power_mode_start = time.perf_counter()
 
         for ghost in self.ghosts:
             if not ghost.dead:
@@ -220,7 +221,7 @@ class Game:
                 or self.ghosts_frozen):
             return
 
-        current_time = pygame.time.get_ticks()
+        current_time = time.perf_counter()
 
         remaining = self.power_mode_duration - (
                             current_time - self.power_mode_start)
@@ -239,7 +240,7 @@ class Game:
                 or self.ghosts_frozen):
             return
 
-        now = pygame.time.get_ticks()
+        now = time.perf_counter()
         for ghost in self.ghosts:
             if ghost.dead:
                 if now >= ghost.respawn_at:
@@ -324,7 +325,7 @@ class Game:
         self.state = "playing"
         self.renderer.load_level(
             self.maze.grid, self.player, self.collectibles, self.ghosts,
-            self.time_limit // 1000,
+            self.time_limit,
         )
 
     def next_level(self) -> None:
@@ -333,7 +334,7 @@ class Game:
 
     def start_round(self) -> None:
         """Begin ghosts and timer on the first player input."""
-        now = pygame.time.get_ticks()
+        now = time.perf_counter()
         self.started = True
         self.start_time = now
         for ghost in self.ghosts:
@@ -361,23 +362,23 @@ class Game:
     def _announce(self, text: str) -> None:
         """Show a short message on screen for two seconds."""
         self.toast = text
-        self.toast_until = pygame.time.get_ticks() + 2000
+        self.toast_until = time.perf_counter() + 2000
 
     @property
     def toast_text(self) -> str:
         """Current message, or "" once it has expired."""
-        return self.toast if pygame.time.get_ticks() < self.toast_until else ""
+        return self.toast if time.perf_counter() < self.toast_until else ""
 
     def handle_pause_key(self, key: int) -> None:
         """P pauses the game, and unpauses it."""
         if key == pygame.K_p:
             if self.state == "playing":
                 self.state = "paused"
-                self.start_pause = pygame.time.get_ticks()
+                self.start_pause = time.perf_counter()
                 self._announce("Game paused")
             elif self.state == "paused":
                 self.state = "playing"
-                self.paused_time += pygame.time.get_ticks() - self.start_pause
+                self.paused_time += time.perf_counter() - self.start_pause
                 self._announce("Game resumed")
         elif key == pygame.K_m and self.state == "paused":
             self.state = "menu"
@@ -433,6 +434,7 @@ class Game:
         running = True
         try:
             while running:
+                start = time.perf_counter()
 
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
@@ -468,6 +470,7 @@ class Game:
                                          self.name_buffer,
                                          self.name_message,
                                          toast=self.toast_text)
-                self.clock.tick(60)
+                elapsed = time.perf_counter() - start
+                time.sleep(max(0, frame_duration - elapsed))
         finally:
             pygame.quit()
