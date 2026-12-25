@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 import pygame
 from .renderer import (
-    BACKGROUND, BLOCK_COLOR, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
+    BACKGROUND, PACMAN_COLOR, TEXT_COLOR, WINDOW_PX)
 from .highscore import ScoresParser
 from .graphics import Grfx
 

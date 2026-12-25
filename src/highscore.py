@@ -163,7 +163,7 @@ class ScoresParser:
             return False, (f"Invalid score. Must be an integer between 0 "
                            f"and {MAX_SCORE}.")
         if self.scores is None:
-            return False, "Current scores are invalid. Cannot add new score."
+            return False, "Error in loading scores. Cannot add new score."
 
         scores = dict(self.scores.model_extra or {})
         if name in scores:

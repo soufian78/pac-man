@@ -6,7 +6,6 @@ src/__pycache__/
 .pytest_cache/
 .mypy_cache/
 
-mazegenerator-00001/*
 tests/
 
 build/

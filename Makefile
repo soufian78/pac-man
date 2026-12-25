@@ -40,10 +40,6 @@ lint:
 	python3 -m mypy . --warn-return-any --warn-unused-ignores --ignore-missing-imports \
 	 --disallow-untyped-defs --check-untyped-defs
 
-lint-strict:
-	python3 -m flake8 .
-	python3 -m mypy . --strict
-
 package:
 	.venv/bin/python3 -m pip install pyinstaller
 	.venv/bin/pyinstaller pac-man.spec
@@ -52,4 +48,4 @@ package:
 	cp PLAYER_README.txt dist/pac-man/README.txt
 
 
-.PHONY: install run debug clean lint lint-strict package
+.PHONY: install run debug clean lint package

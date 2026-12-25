@@ -473,6 +473,6 @@ class Game:
                                          self.name_message,
                                          toast=self.toast_text)
                 elapsed = time.perf_counter() - frame_start
-                time.sleep(max(0.0, 1 / 60 - elapsed))  # 60 FPS
+                time.sleep(max(0.0, 1 / 60 - elapsed))
         finally:
             pygame.quit()

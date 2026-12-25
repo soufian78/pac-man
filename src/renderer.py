@@ -324,8 +324,8 @@ class Renderer:
             return
         label = self.font.render(text, True, PACMAN_COLOR)
         rect = label.get_rect(center=(self.window_width // 2, 70))
-        Grfx.draw_rect(self.screen, HUD_BG, rect.inflate(30, 16).bottomleft,
-                       rect.width + 30, rect.height + 16)
+        # Grfx.draw_rect(self.screen, HUD_BG, rect.inflate(30, 16).bottomleft,
+        #                rect.width + 30, rect.height + 16)
         self.screen.blit(label, rect)
     def render(self, remain_time: int | None = None, state: str = "playing",
                name: str = "", message: str = "", toast: str = "") -> None:

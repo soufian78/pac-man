@@ -127,7 +127,7 @@ Prints a warning for each invalid key and runs with `lives = 3`, `level_max_time
 
 ## Implementation
 
-- The loop runs at 60 FPS. `Game.state` decides what is updated and drawn; movement and ghosts use per-entity delays based on `pygame.time.get_ticks()`.
+- The loop runs at 60 FPS. `Game.state` decides what is updated and drawn; movement and ghosts use per-entity delays based on `time.perf_counter()()`.
 - Ghosts follow BFS shortest paths: they chase the player, and when edible they step to the neighbor farthest from the player by path. An eaten ghost respawns in its corner after 5 s. Power mode lasts 8 s, and ghosts get 10% faster each level (never below 80 ms).
 - The level timer starts at the first move and pauses when the game is paused; running out of time ends the game. Score and lives carry over between levels.
 - Cheat mode (`F1`, then `F2` to `F6`): invincibility, level skip, ghost freeze (`F4` or `F`), +1 life, fast player.
